@@ -1,0 +1,513 @@
+{
+  "cnn": {
+    "historial": [
+      {
+        "epoca": 1,
+        "fase": "toda la red",
+        "entrenamiento": 0.5435638611133282,
+        "validacion": 1.142983465240552
+      },
+      {
+        "epoca": 2,
+        "fase": "toda la red",
+        "entrenamiento": 0.5301439830890069,
+        "validacion": 0.6357967211649969
+      },
+      {
+        "epoca": 3,
+        "fase": "toda la red",
+        "entrenamiento": 0.5075212785830865,
+        "validacion": 0.574319064617157
+      },
+      {
+        "epoca": 4,
+        "fase": "toda la red",
+        "entrenamiento": 0.4991974417979901,
+        "validacion": 0.5438205232987037
+      },
+      {
+        "epoca": 5,
+        "fase": "toda la red",
+        "entrenamiento": 0.5004911285180312,
+        "validacion": 0.7407972468779638
+      },
+      {
+        "epoca": 6,
+        "fase": "toda la red",
+        "entrenamiento": 0.5119788818634473,
+        "validacion": 0.5515585862673246
+      },
+      {
+        "epoca": 7,
+        "fase": "toda la red",
+        "entrenamiento": 0.494793095267736,
+        "validacion": 0.7065500892125643
+      },
+      {
+        "epoca": 8,
+        "fase": "toda la red",
+        "entrenamiento": 0.4637652371938412,
+        "validacion": 0.5465103204433734
+      },
+      {
+        "epoca": 9,
+        "fase": "toda la red",
+        "entrenamiento": 0.46690032344598037,
+        "validacion": 0.8102828229849155
+      },
+      {
+        "epoca": 10,
+        "fase": "toda la red",
+        "entrenamiento": 0.44675732805178714,
+        "validacion": 0.4803987970718971
+      },
+      {
+        "epoca": 11,
+        "fase": "toda la red",
+        "entrenamiento": 0.4426960521019422,
+        "validacion": 1.2604524493217468
+      },
+      {
+        "epoca": 12,
+        "fase": "toda la red",
+        "entrenamiento": 0.42764719976828647,
+        "validacion": 0.562600912956091
+      },
+      {
+        "epoca": 13,
+        "fase": "toda la red",
+        "entrenamiento": 0.4079781140272434,
+        "validacion": 0.5792239491756146
+      },
+      {
+        "epoca": 14,
+        "fase": "toda la red",
+        "entrenamiento": 0.3990952063065309,
+        "validacion": 1.5440676402873719
+      },
+      {
+        "epoca": 15,
+        "fase": "toda la red",
+        "entrenamiento": 0.38417280981173885,
+        "validacion": 0.5373912579738177
+      },
+      {
+        "epoca": 16,
+        "fase": "toda la red",
+        "entrenamiento": 0.3909919846516389,
+        "validacion": 0.4761528487388904
+      },
+      {
+        "epoca": 17,
+        "fase": "toda la red",
+        "entrenamiento": 0.3490833571323982,
+        "validacion": 0.45758950251799363
+      },
+      {
+        "epoca": 18,
+        "fase": "toda la red",
+        "entrenamiento": 0.3084240188965431,
+        "validacion": 0.36582075632535493
+      },
+      {
+        "epoca": 19,
+        "fase": "toda la red",
+        "entrenamiento": 0.29996932527193654,
+        "validacion": 1.3718195362016559
+      },
+      {
+        "epoca": 20,
+        "fase": "toda la red",
+        "entrenamiento": 0.2959286060470801,
+        "validacion": 0.7742432699753687
+      },
+      {
+        "epoca": 21,
+        "fase": "toda la red",
+        "entrenamiento": 0.31984823369062865,
+        "validacion": 0.6714466030781086
+      },
+      {
+        "epoca": 22,
+        "fase": "toda la red",
+        "entrenamiento": 0.2850801262717981,
+        "validacion": 0.34937312052800107
+      },
+      {
+        "epoca": 23,
+        "fase": "toda la red",
+        "entrenamiento": 0.2598469343322974,
+        "validacion": 0.3837372614787175
+      },
+      {
+        "epoca": 24,
+        "fase": "toda la red",
+        "entrenamiento": 0.26490563326157057,
+        "validacion": 0.3816336966477908
+      },
+      {
+        "epoca": 25,
+        "fase": "toda la red",
+        "entrenamiento": 0.2198202793414776,
+        "validacion": 0.6522670308701121
+      },
+      {
+        "epoca": 26,
+        "fase": "toda la red",
+        "entrenamiento": 0.3016463053914217,
+        "validacion": 0.600381771245828
+      },
+      {
+        "epoca": 27,
+        "fase": "toda la red",
+        "entrenamiento": 0.24331013571757537,
+        "validacion": 0.36071147139255816
+      },
+      {
+        "epoca": 28,
+        "fase": "toda la red",
+        "entrenamiento": 0.2308831108877292,
+        "validacion": 0.17370602717766395
+      },
+      {
+        "epoca": 29,
+        "fase": "toda la red",
+        "entrenamiento": 0.20073741932327932,
+        "validacion": 0.21548101076712975
+      },
+      {
+        "epoca": 30,
+        "fase": "toda la red",
+        "entrenamiento": 0.1954045920417859,
+        "validacion": 0.7842869262855786
+      },
+      {
+        "epoca": 31,
+        "fase": "toda la red",
+        "entrenamiento": 0.1719847470521927,
+        "validacion": 0.5218426775043974
+      },
+      {
+        "epoca": 32,
+        "fase": "toda la red",
+        "entrenamiento": 0.17837672480023825,
+        "validacion": 0.3196476076084834
+      },
+      {
+        "epoca": 33,
+        "fase": "toda la red",
+        "entrenamiento": 0.18196101486682892,
+        "validacion": 0.16902401756781799
+      },
+      {
+        "epoca": 34,
+        "fase": "toda la red",
+        "entrenamiento": 0.19317908097918218,
+        "validacion": 0.9723556225474638
+      },
+      {
+        "epoca": 35,
+        "fase": "toda la red",
+        "entrenamiento": 0.16675895352203113,
+        "validacion": 0.22036211880353782
+      },
+      {
+        "epoca": 36,
+        "fase": "toda la red",
+        "entrenamiento": 0.16446315267911324,
+        "validacion": 0.7439580066845968
+      },
+      {
+        "epoca": 37,
+        "fase": "toda la red",
+        "entrenamiento": 0.18971063769780672,
+        "validacion": 1.317904351144814
+      },
+      {
+        "epoca": 38,
+        "fase": "toda la red",
+        "entrenamiento": 0.1841231329509845,
+        "validacion": 0.4323412294571216
+      },
+      {
+        "epoca": 39,
+        "fase": "toda la red",
+        "entrenamiento": 0.19594875923716104,
+        "validacion": 0.26580063425577605
+      },
+      {
+        "epoca": 40,
+        "fase": "toda la red",
+        "entrenamiento": 0.16840845690323755,
+        "validacion": 0.7418417231394694
+      },
+      {
+        "epoca": 41,
+        "fase": "toda la red",
+        "entrenamiento": 0.1336555311886164,
+        "validacion": 0.2950285615829321
+      },
+      {
+        "epoca": 42,
+        "fase": "toda la red",
+        "entrenamiento": 0.13087101911122984,
+        "validacion": 0.11475580672805126
+      },
+      {
+        "epoca": 43,
+        "fase": "toda la red",
+        "entrenamiento": 0.1557133441361097,
+        "validacion": 0.2370507321678675
+      },
+      {
+        "epoca": 44,
+        "fase": "toda la red",
+        "entrenamiento": 0.13385733732810387,
+        "validacion": 0.18058349965856627
+      },
+      {
+        "epoca": 45,
+        "fase": "toda la red",
+        "entrenamiento": 0.13242293579074052,
+        "validacion": 0.9233632041857793
+      },
+      {
+        "epoca": 46,
+        "fase": "toda la red",
+        "entrenamiento": 0.13926685286255983,
+        "validacion": 0.31145957269920754
+      },
+      {
+        "epoca": 47,
+        "fase": "toda la red",
+        "entrenamiento": 0.14271766119278395,
+        "validacion": 0.14760590172730959
+      },
+      {
+        "epoca": 48,
+        "fase": "toda la red",
+        "entrenamiento": 0.11796667842337719,
+        "validacion": 0.10674025691472568
+      },
+      {
+        "epoca": 49,
+        "fase": "toda la red",
+        "entrenamiento": 0.10470320384662885,
+        "validacion": 0.7357300210099381
+      },
+      {
+        "epoca": 50,
+        "fase": "toda la red",
+        "entrenamiento": 0.09660589737960926,
+        "validacion": 0.3581520844824039
+      },
+      {
+        "epoca": 51,
+        "fase": "toda la red",
+        "entrenamiento": 0.09148812036101635,
+        "validacion": 0.09845539583609654
+      },
+      {
+        "epoca": 52,
+        "fase": "toda la red",
+        "entrenamiento": 0.10782371640491945,
+        "validacion": 0.07435280027297828
+      },
+      {
+        "epoca": 53,
+        "fase": "toda la red",
+        "entrenamiento": 0.1041634281237538,
+        "validacion": 0.2788935200526164
+      },
+      {
+        "epoca": 54,
+        "fase": "toda la red",
+        "entrenamiento": 0.09594646253837989,
+        "validacion": 1.0412677384329772
+      },
+      {
+        "epoca": 55,
+        "fase": "toda la red",
+        "entrenamiento": 0.10234751022205903,
+        "validacion": 0.09817442756432754
+      },
+      {
+        "epoca": 56,
+        "fase": "toda la red",
+        "entrenamiento": 0.09483778276122533,
+        "validacion": 0.2922733762086584
+      },
+      {
+        "epoca": 57,
+        "fase": "toda la red",
+        "entrenamiento": 0.14976693102373526,
+        "validacion": 0.32046056925677335
+      },
+      {
+        "epoca": 58,
+        "fase": "toda la red",
+        "entrenamiento": 0.11664162361277984,
+        "validacion": 0.2009792453967608
+      },
+      {
+        "epoca": 59,
+        "fase": "toda la red",
+        "entrenamiento": 0.1055708033247636,
+        "validacion": 0.29785860358522487
+      },
+      {
+        "epoca": 60,
+        "fase": "toda la red",
+        "entrenamiento": 0.1071202028542757,
+        "validacion": 0.07319298171653198
+      },
+      {
+        "epoca": 61,
+        "fase": "toda la red",
+        "entrenamiento": 0.0771547293720337,
+        "validacion": 0.0854879471545036
+      },
+      {
+        "epoca": 62,
+        "fase": "toda la red",
+        "entrenamiento": 0.08235457338965856,
+        "validacion": 0.5479219848146806
+      },
+      {
+        "epoca": 63,
+        "fase": "toda la red",
+        "entrenamiento": 0.09008823285022607,
+        "validacion": 0.8309918871292701
+      },
+      {
+        "epoca": 64,
+        "fase": "toda la red",
+        "entrenamiento": 0.09448534995317459,
+        "validacion": 0.10359787253233102
+      },
+      {
+        "epoca": 65,
+        "fase": "toda la red",
+        "entrenamiento": 0.09231792798695657,
+        "validacion": 1.2455955697939947
+      },
+      {
+        "epoca": 66,
+        "fase": "toda la red",
+        "entrenamiento": 0.06867776023080716,
+        "validacion": 0.3426154909001735
+      },
+      {
+        "epoca": 67,
+        "fase": "toda la red",
+        "entrenamiento": 0.07715449252953896,
+        "validacion": 0.21444610334359682
+      },
+      {
+        "epoca": 68,
+        "fase": "toda la red",
+        "entrenamiento": 0.06735404065022102,
+        "validacion": 0.1423278794838832
+      },
+      {
+        "epoca": 69,
+        "fase": "toda la red",
+        "entrenamiento": 0.06075859148628437,
+        "validacion": 0.07380139713103955
+      },
+      {
+        "epoca": 70,
+        "fase": "toda la red",
+        "entrenamiento": 0.05139222626502697,
+        "validacion": 0.16614639644439405
+      }
+    ],
+    "mejor_epoca": 60,
+    "mejor_perdida_validacion": 0.07319298171653198
+  },
+  "resnet18": {
+    "historial": [
+      {
+        "epoca": 1,
+        "fase": "capa nueva",
+        "entrenamiento": 0.6018178932941877,
+        "validacion": 0.49689197540283203
+      },
+      {
+        "epoca": 2,
+        "fase": "capa nueva",
+        "entrenamiento": 0.43991979498129624,
+        "validacion": 0.4355636193202092
+      },
+      {
+        "epoca": 3,
+        "fase": "capa nueva",
+        "entrenamiento": 0.3723740004576169,
+        "validacion": 0.37064207517183745
+      },
+      {
+        "epoca": 4,
+        "fase": "toda la red",
+        "entrenamiento": 0.17131752334535122,
+        "validacion": 0.05116650712891267
+      },
+      {
+        "epoca": 5,
+        "fase": "toda la red",
+        "entrenamiento": 0.07706362725450443,
+        "validacion": 0.11161009222269058
+      },
+      {
+        "epoca": 6,
+        "fase": "toda la red",
+        "entrenamiento": 0.03817291815693562,
+        "validacion": 0.04059659517728365
+      },
+      {
+        "epoca": 7,
+        "fase": "toda la red",
+        "entrenamiento": 0.04273865741785043,
+        "validacion": 0.010136837139725685
+      },
+      {
+        "epoca": 8,
+        "fase": "toda la red",
+        "entrenamiento": 0.045879781586476244,
+        "validacion": 0.06589952770334023
+      },
+      {
+        "epoca": 9,
+        "fase": "toda la red",
+        "entrenamiento": 0.018763108734184734,
+        "validacion": 0.027097195745087586
+      },
+      {
+        "epoca": 10,
+        "fase": "toda la red",
+        "entrenamiento": 0.013118799802703926,
+        "validacion": 0.006226858607708261
+      },
+      {
+        "epoca": 11,
+        "fase": "toda la red",
+        "entrenamiento": 0.005121513325810576,
+        "validacion": 0.003767561207776173
+      },
+      {
+        "epoca": 12,
+        "fase": "toda la red",
+        "entrenamiento": 0.01457605633410052,
+        "validacion": 0.005061089419401609
+      },
+      {
+        "epoca": 13,
+        "fase": "toda la red",
+        "entrenamiento": 0.01107180012219872,
+        "validacion": 0.032281409662503466
+      }
+    ],
+    "mejor_epoca": 11,
+    "mejor_perdida_validacion": 0.003767561207776173
+  },
+  "dispositivo": "mps"
+}

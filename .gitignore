@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Pruebas y herramientas
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Los datos se descargan con entrenamiento/descargar.py y no se suben (ver el README)
+datos/
+# Los pesos de PyTorch se quedan en local; al repositorio solo va el modelo en ONNX
+*.pt
+
+# Sistema
+.DS_Store
+.idea/
+.vscode/

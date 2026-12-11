@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- src wsgi.py vercel.json pyproject.toml .python-version modelos informes/metricas.json ejemplos"
+}

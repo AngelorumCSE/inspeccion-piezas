@@ -1,0 +1,76 @@
+{
+  "criterio_del_umbral": "el más alto que detecta al menos el 99 % de las defectuosas de validación",
+  "fotos": {
+    "entrenamiento": {
+      "defectuosas": 500,
+      "correctas": 332
+    },
+    "validacion": {
+      "defectuosas": 125,
+      "correctas": 83
+    },
+    "prueba": {
+      "defectuosas": 156,
+      "correctas": 104
+    }
+  },
+  "modelos": {
+    "cnn": {
+      "nombre": "CNN de referencia",
+      "umbral": 0.2331,
+      "validacion": {
+        "matriz_confusion": {
+          "defectuosas_detectadas": 124,
+          "defectuosas_escapadas": 1,
+          "correctas_marcadas": 10,
+          "correctas_aceptadas": 73
+        },
+        "recall_defectuosas": 0.992,
+        "precision_defectuosas": 0.9254,
+        "exactitud": 0.9471,
+        "auc_roc": 0.9974
+      },
+      "prueba": {
+        "matriz_confusion": {
+          "defectuosas_detectadas": 154,
+          "defectuosas_escapadas": 2,
+          "correctas_marcadas": 19,
+          "correctas_aceptadas": 85
+        },
+        "recall_defectuosas": 0.9872,
+        "precision_defectuosas": 0.8902,
+        "exactitud": 0.9192,
+        "auc_roc": 0.9947
+      }
+    },
+    "resnet18": {
+      "nombre": "ResNet18 preentrenada",
+      "umbral": 0.9929,
+      "validacion": {
+        "matriz_confusion": {
+          "defectuosas_detectadas": 124,
+          "defectuosas_escapadas": 1,
+          "correctas_marcadas": 0,
+          "correctas_aceptadas": 83
+        },
+        "recall_defectuosas": 0.992,
+        "precision_defectuosas": 1.0,
+        "exactitud": 0.9952,
+        "auc_roc": 1.0
+      },
+      "prueba": {
+        "matriz_confusion": {
+          "defectuosas_detectadas": 155,
+          "defectuosas_escapadas": 1,
+          "correctas_marcadas": 0,
+          "correctas_aceptadas": 104
+        },
+        "recall_defectuosas": 0.9936,
+        "precision_defectuosas": 1.0,
+        "exactitud": 0.9962,
+        "auc_roc": 1.0
+      }
+    }
+  },
+  "umbral": 0.9929
+}

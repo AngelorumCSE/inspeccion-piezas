@@ -1,0 +1,52 @@
+# Descripción del paquete de Python «inspeccion-piezas» y configuración de sus herramientas.
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inspeccion-piezas"
+version = "1.0.0"
+description = "Detector de defectos en piezas de fundición: una red convolucional en PyTorch, exportada a ONNX y servida con Flask."
+readme = "README.md"
+requires-python = ">=3.12"
+# Solo lo que necesita la API. PyTorch va aparte, en el extra «entrenar», para que ni
+# Vercel ni la imagen de Docker lo instalen.
+dependencies = [
+  "flask>=3.0",                    # la API
+  "onnxruntime>=1.18",             # ejecuta el modelo exportado a ONNX
+  "opencv-python-headless>=4.9",   # prepara la foto (sin interfaz gráfica)
+  "numpy>=2.0",                    # 2.0 o más por np.bitwise_count, que usa fuga.py
+]
+
+[project.optional-dependencies]
+entrenar = [
+  "torch>=2.3",
+  "torchvision>=0.18",
+  "onnx>=1.16",          # para exportar el modelo
+  "scikit-learn>=1.4",   # partición y métricas
+  "matplotlib>=3.8",     # curvas y figuras
+  "grad-cam>=1.5",       # mapas Grad-CAM
+  "kagglehub>=0.3",      # descarga del conjunto de datos
+]
+api = ["gunicorn>=22"]  # el servidor que sirve la API en Docker
+# Pruebas y estilo. Con onnx, las pruebas fabrican un modelo de mentira (tests/conftest.py)
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "onnx>=1.16"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["inspeccion"]  # la cobertura mide la API y su preparación, no los scripts de entrenamiento
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# Errores, estilo, orden de los imports, modernización y errores habituales
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
