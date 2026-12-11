@@ -95,7 +95,7 @@ def pagina(ejemplos: list[str]) -> str:
 <body>
 <h1>Detector de defectos en piezas de fundición</h1>
 <p class="sub">Una ResNet18 entrenada con PyTorch, exportada a ONNX y servida con Flask.</p>
-<p>Sube una foto de un impulsor de bomba de agua hecho por fundición, tomada desde arriba como
+<p>Sube una foto de un impulsor de bomba sumergible hecho por fundición, tomada desde arriba como
 las de los ejemplos, y la red dirá si tiene defectos de fundición, como poros o rebabas. Solo
 sabe de esta pieza; con otra, la respuesta no significa nada.</p>
 <form id="formulario">

@@ -10,15 +10,15 @@
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 
 Una red neuronal que mira la foto de una pieza de fundición y dice si tiene defectos. La
-pieza es el impulsor de una bomba de agua sumergible, fotografiado desde arriba en una
-fábrica. La red es una ResNet18 ajustada con PyTorch sobre 1.300 fotos reales; se exporta a
-ONNX y la sirve una API en Flask que no necesita PyTorch.
+pieza es el impulsor de una bomba sumergible, fotografiado desde arriba. La red es una
+ResNet18 ajustada con PyTorch sobre 1.300 fotos industriales reales; se exporta a ONNX y la
+sirve una API en Flask que no necesita PyTorch.
 
 La demo está en https://inspeccion-piezas.vercel.app: se sube una foto, o se pulsa en una de
 las seis de ejemplo, y la API devuelve la probabilidad de que la pieza sea defectuosa.
 
 > *English summary.* A defect detector for cast parts (submersible pump impellers). A ResNet18
-> pretrained on ImageNet is fine-tuned with PyTorch on 1,300 real factory photos, exported to
+> pretrained on ImageNet is fine-tuned with PyTorch on 1,300 real industrial photos, exported to
 > ONNX and served by a Flask API that runs on ONNX Runtime and OpenCV, without PyTorch, both in
 > Docker and on Vercel. Before training, the dataset's official split turned out to leak: its
 > test photos are rotated or zoomed copies of training photos (99 out of 100 sampled), which
@@ -125,7 +125,8 @@ El conjunto es [«casting product image data for quality inspection»](https://w
 de Ravirajsinh Dabhi, publicado en Kaggle con licencia
 [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es). Son fotos en
 gris de impulsores de bomba sumergible, hechas desde arriba con una iluminación preparada para
-que no cambie, en la fábrica PILOT TECHNOCAST de Shapar (Rajkot, India). Trae dos carpetas:
+que no cambie. En la descripción, el autor da las gracias a PILOT TECHNOCAST, de Shapar
+(Rajkot, India), por dejarle trabajar en el problema. Trae dos carpetas:
 
 | Carpeta | Fotos | Tamaño | Qué son |
 |---|---|---|---|
