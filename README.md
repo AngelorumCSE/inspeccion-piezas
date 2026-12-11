@@ -231,8 +231,9 @@ curl -F "foto=@ejemplos/cast_def_0_5978.jpeg" https://inspeccion-piezas.vercel.a
 ```
 
 Los errores también llegan en JSON y en español: 400 si falta la foto o el archivo no es una
-imagen, 413 si pasa de 4 MB (Vercel no admite peticiones de más de 4,5 MB) y 404 o 405 si la
-dirección o el método no existen.
+imagen, 413 si pasa de 4 MB y 404 o 405 si la dirección o el método no existen. En Vercel, una
+petición de más de 4,5 MB ni siquiera llega a la API: la corta el propio Vercel con su 413, en
+texto.
 
 ## Limitaciones
 

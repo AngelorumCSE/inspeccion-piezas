@@ -36,6 +36,8 @@ footer { margin-top: 2rem; font-size: .85rem; color: #59636e; }
 GUION = """
 const vista = document.getElementById("vista");
 const resultado = document.getElementById("resultado");
+// De 0,9996 a «99,96»: en porcentaje, con coma decimal y hasta dos decimales
+const porcentaje = (valor) => (valor * 100).toLocaleString("es", { maximumFractionDigits: 2 });
 
 async function inspeccionar(foto, nombre) {
   if (foto.size > 4 * 1024 * 1024) {
@@ -52,10 +54,9 @@ async function inspeccionar(foto, nombre) {
     resultado.textContent = json.error;
     return;
   }
-  const porcentaje = (json.probabilidad_defecto * 100)
-    .toLocaleString("es", { maximumFractionDigits: 1 });
   resultado.innerHTML = `<span class="${json.resultado}">Pieza ${json.resultado}</span><br>` +
-    `Probabilidad de defecto: ${porcentaje} % (umbral: ${json.umbral * 100} %)`;
+    `Probabilidad de defecto: ${porcentaje(json.probabilidad_defecto)} %` +
+    ` (umbral: ${porcentaje(json.umbral)} %)`;
 }
 
 document.getElementById("formulario").addEventListener("submit", (evento) => {
