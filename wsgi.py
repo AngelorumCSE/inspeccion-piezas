@@ -5,7 +5,8 @@ En local y en Docker no se usa: allí la API arranca con gunicorn (ver docker/ap
 
 La configuración está en vercel.json, que al ser JSON no admite comentarios. «ignoreCommand»
 evita despliegues inútiles: si el último commit no toca la API, el modelo, su umbral ni las
-fotos de ejemplo, Vercel no vuelve a desplegar.
+fotos de ejemplo, Vercel no vuelve a desplegar. Si no hay commit anterior con el que
+comparar (el primero del repositorio), despliega siempre.
 """
 
 import sys

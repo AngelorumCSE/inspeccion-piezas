@@ -72,15 +72,23 @@ Todas las cifras salen de [informes/metricas.json](informes/metricas.json), que 
 ## Cómo funciona
 
 ```mermaid
-flowchart LR
-    K[("Kaggle<br>1.300 fotos originales")] --> F["fuga.py<br>fotos repetidas<br>ORB + RANSAC"]
-    F --> P["particion.py<br>grupos enteros<br>60 / 20 / 20"]
-    P --> E["entrenar.py<br>CNN y ResNet18<br>PyTorch"]
-    E --> V["evaluar.py<br>umbral, prueba<br>y Grad-CAM"]
-    V --> X["exportar.py<br>ONNX"]
-    X --> A["API en Flask<br>ONNX Runtime y OpenCV"]
-    A --> D["Docker"]
-    A --> W["Vercel"]
+flowchart TD
+    subgraph datos ["Datos"]
+        direction LR
+        K[("Kaggle<br>1.300 fotos originales")] --> F["fuga.py<br>fotos repetidas, con ORB"]
+        F --> P["particion.py<br>grupos enteros, 60 / 20 / 20"]
+    end
+    subgraph modelo ["Modelo, con PyTorch"]
+        direction LR
+        E["entrenar.py<br>CNN y ResNet18"] --> V["evaluar.py<br>umbral, prueba y Grad-CAM"]
+        V --> X["exportar.py<br>ONNX"]
+    end
+    subgraph servicio ["Servicio, sin PyTorch"]
+        direction LR
+        A["API en Flask<br>ONNX Runtime y OpenCV"] --> D["Docker"]
+        A --> W["Vercel"]
+    end
+    datos --> modelo --> servicio
 ```
 
 Los scripts de `entrenamiento/` se ejecutan en orden y cada uno deja sus resultados en
