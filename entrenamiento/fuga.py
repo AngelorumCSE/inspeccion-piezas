@@ -1,31 +1,21 @@
-"""Busca fotos casi iguales a los dos lados de una partición (fuga de datos).
+"""Busca fotos repetidas, para que ninguna esté a la vez en entrenamiento y en prueba.
 
-Si la misma foto, o una copia girada, está en entrenamiento y en prueba, la prueba mide en
-parte si el modelo se acuerda de esa foto, y el resultado sale inflado.
+Si la red ya ha visto una foto de prueba al entrenar, acertarla no tiene mérito, y el
+resultado sale mejor de lo que es. A eso se le llama fuga de datos. Este script hace dos
+cosas y guarda los números en informes/fuga.json:
 
-Mira dos cosas y guarda los números en informes/fuga.json:
+1. Mira si la partición que trae el conjunto tiene fuga. La tiene: 99 de las 100 fotos de
+   prueba revisadas son copias de una de entrenamiento.
+2. Agrupa las 1.300 fotos originales que son de la misma pieza, para que particion.py pueda
+   repartir los grupos enteros. Los guarda en datos/grupos.csv.
 
-1. La partición que trae el conjunto (casting_data, fotos de 300x300). Según su descripción
-   en Kaggle, esas fotos ya vienen aumentadas (giradas, desplazadas, ampliadas) a partir de
-   1.300 originales. Si se aumentaron antes de partirlas, la prueba tiene copias de fotos
-   de entrenamiento.
-2. Las 1.300 fotos originales (casting_512x512), entre ellas. Las que son la misma pieza
-   fotografiada varias veces se agrupan en datos/grupos.csv para que particion.py reparta
-   grupos enteros. Los grupos se encadenan: si A se parece a B y B a C, las tres van juntas.
-
-Primero se prueba la huella de 64 bits (dHash), comparando también los giros de 90 grados y
-el espejo. Después, los puntos ORB, que sí distinguen unas fotos de otras (ver duplicados.py).
-Las parejas que encuentra quedan dibujadas en datos/revision/ para mirarlas a ojo.
-
-El umbral de ORB sale de las parejas de una foto defectuosa y una correcta. Esas son por
-fuerza piezas distintas, así que lo que compartan es lo que pueden llegar a compartir dos
-piezas distintas, y el umbral tiene que quedar por encima.
+Tarda unos 5 minutos en un MacBook Pro con M1 Pro.
 
     python -m entrenamiento.fuga
 """
 
-import os
 import random
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
 import cv2
@@ -40,262 +30,201 @@ from entrenamiento.comun import (
     fotos,
     guardar_json,
 )
-from entrenamiento.graficas import fotos_en_pareja
-from inspeccion.duplicados import huella, puntos, puntos_en_comun
+from entrenamiento.duplicados import huella, puntos, puntos_en_comun
+from entrenamiento.graficas import cuadricula, foto_gris
 
-LADO = 300  # las originales se reducen al tamaño de las de casting_data
-UMBRAL_BITS = 5  # dHash: hasta aquí, la misma foto
-# ORB: desde aquí, la misma pieza. Como todas las piezas son iguales y salen en el mismo
-# sitio de la foto, dos distintas llegan a compartir 40 o 50 puntos, pero ninguna pareja de
-# una defectuosa y una correcta llega a 60 (fuga.json guarda la que más comparte).
+# Con la huella, dos fotos son la misma si se diferencian en 5 bits o menos
+UMBRAL_BITS = 5
+# Con ORB, dos fotos son de la misma pieza si comparten 60 puntos o más. El número sale de
+# comparar defectuosas con correctas, que por fuerza son piezas distintas: las que más se
+# parecen comparten 56.
 UMBRAL_PUNTOS = 60
-MUESTRA_OFICIAL = 100  # fotos de prueba de casting_data que se comparan con todo entrenamiento
 
 
-def tal_cual(ruta) -> np.ndarray:
-    """La foto sin tocar, para las figuras del README."""
-    return cv2.imread(str(ruta), cv2.IMREAD_GRAYSCALE)
-
-
-def leer_gris(ruta) -> np.ndarray:
+def leer(ruta) -> np.ndarray:
+    """La foto en gris y a 300 x 300, el tamaño de las copias que trae el conjunto."""
     foto = cv2.imread(str(ruta), cv2.IMREAD_GRAYSCALE)
-    return cv2.resize(foto, (LADO, LADO), interpolation=cv2.INTER_AREA)
+    return cv2.resize(foto, (300, 300), interpolation=cv2.INTER_AREA)
 
 
-def giros_y_espejo(foto: np.ndarray) -> list[np.ndarray]:
-    """La foto y sus tres giros de 90 grados, y lo mismo en espejo: 8 variantes."""
-    salida = []
-    for base in (foto, cv2.flip(foto, 1)):
-        salida.append(base)
-        for giro in (cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_180, cv2.ROTATE_90_COUNTERCLOCKWISE):
-            salida.append(cv2.rotate(base, giro))
-    return salida
+# --- Primer intento: la huella ---------------------------------------------------------------
 
 
-# --- Huella de 64 bits ----------------------------------------------------------------------
+def huellas(rutas: list) -> np.ndarray:
+    return np.array([huella(leer(ruta)) for ruta in rutas], dtype=np.uint64)
 
 
-def huellas_minimas(consultas: list, referencia: list, misma_lista: bool = False) -> np.ndarray:
-    """Para cada foto de consultas, la menor distancia en bits a una de referencia, probando
-    sus 8 variantes. Con misma_lista, una foto no se compara consigo misma."""
-    ref = np.array([huella(leer_gris(r)) for r in referencia], dtype=np.uint64)
-    minimas = []
-    for i, ruta in enumerate(consultas):
-        variantes = np.array([huella(v) for v in giros_y_espejo(leer_gris(ruta))], np.uint64)
-        bits = np.bitwise_count(variantes[:, None] ^ ref[None, :]).min(axis=0)
-        if misma_lista:
-            bits[i] = 64
-        minimas.append(int(bits.min()))
-    return np.array(minimas)
+def bits_distintos(ruta, otras: np.ndarray) -> np.ndarray:
+    """En cuántos bits se diferencia una foto de cada una de las otras. La huella cambia al
+    girar la foto, así que se prueban los cuatro giros, también en espejo, y se apunta el que
+    más se parece."""
+    foto = leer(ruta)
+    variantes = [np.rot90(base, giro) for base in (foto, cv2.flip(foto, 1)) for giro in range(4)]
+    propias = np.array([huella(variante) for variante in variantes], dtype=np.uint64)
+    return np.bitwise_count(propias[:, None] ^ otras).min(axis=0)
 
 
-def gemelas_cruzadas(lista: list) -> int:
-    """Parejas de una defectuosa y una correcta que dHash da por gemelas. Son piezas
-    distintas por fuerza, así que cada una es un error de la huella."""
-    correctas = np.array([huella(leer_gris(r)) for r, e in lista if e == 0], dtype=np.uint64)
-    total = 0
-    for ruta in (r for r, e in lista if e == 1):
-        variantes = np.array([huella(v) for v in giros_y_espejo(leer_gris(ruta))], np.uint64)
-        bits = np.bitwise_count(variantes[:, None] ^ correctas[None, :]).min(axis=0)
-        total += int((bits <= UMBRAL_BITS).sum())
-    return total
+# --- Lo que funciona: los puntos ORB ---------------------------------------------------------
+# Hay que comparar cientos de miles de parejas, así que el trabajo se reparte entre todos los
+# núcleos del ordenador. Cada proceso guarda en «comparar_con» los puntos de todas las fotos,
+# para no tener que mandárselos en cada tarea.
+
+comparar_con: list = []
 
 
-# --- Puntos ORB, repartidos entre varios procesos -------------------------------------------
-
-_referencia: list = []
-
-
-def _iniciar(referencia: list) -> None:
-    global _referencia
-    _referencia = referencia
+def preparar_proceso(puntos_de_las_fotos: list) -> None:
+    global comparar_con
+    comparar_con = puntos_de_las_fotos
 
 
-def _mejor_pareja(consulta: list) -> tuple[int, int]:
-    """La foto de referencia con más puntos en común con alguna variante de la consulta."""
-    mejor, indice = 0, -1
-    for j, otra in enumerate(_referencia):
-        comunes = max(puntos_en_comun(variante, otra) for variante in consulta)
-        if comunes > mejor:
-            mejor, indice = comunes, j
-    return mejor, indice
+def repartir(funcion, tareas, puntos_de_las_fotos: list) -> list:
+    """Ejecuta la función con cada tarea, repartidas entre los núcleos."""
+    with ProcessPoolExecutor(
+        initializer=preparar_proceso, initargs=(puntos_de_las_fotos,)
+    ) as procesos:
+        return list(procesos.map(funcion, tareas, chunksize=4))
 
 
-def _parejas_desde(i: int) -> list[tuple[int, int, int]]:
-    """Las fotos posteriores a la i que comparten al menos 10 puntos con ella."""
-    salida = []
-    for j in range(i + 1, len(_referencia)):
-        comunes = puntos_en_comun(_referencia[i], _referencia[j])
-        if comunes >= 10:
-            salida.append((i, j, comunes))
-    return salida
+def mas_parecida(foto_y_espejo: list) -> tuple[int, int]:
+    """Cuál es la foto que más se parece a esta y cuántos puntos comparten. ORB reconoce los
+    giros, pero no el espejo, y por eso se prueba con las dos versiones."""
+    comunes = [
+        max(puntos_en_comun(version, otra) for version in foto_y_espejo) for otra in comparar_con
+    ]
+    mejor = int(np.argmax(comunes))
+    return mejor, comunes[mejor]
 
 
-def repartir(funcion, tareas, referencia: list) -> list:
-    with ProcessPoolExecutor(os.cpu_count(), initializer=_iniciar, initargs=(referencia,)) as p:
-        return list(p.map(funcion, tareas, chunksize=4))
+def parejas_de(i: int) -> list[tuple[int, int, int]]:
+    """Las fotos que van después de la i y comparten puntos con ella. Con menos de 10 no se
+    apuntan, porque eso lo comparte cualquiera."""
+    parejas = [
+        (i, j, puntos_en_comun(comparar_con[i], comparar_con[j]))
+        for j in range(i + 1, len(comparar_con))
+    ]
+    return [pareja for pareja in parejas if pareja[2] >= 10]
 
 
-def tramos(valores, cortes: dict) -> dict:
-    valores = np.asarray(valores)
-    return {k: int(((valores >= a) & (valores <= b)).sum()) for k, (a, b) in cortes.items()}
-
-
-TRAMOS_PUNTOS = {
-    "menos de 25": (0, 24),
-    f"de 25 a {UMBRAL_PUNTOS - 1}": (25, UMBRAL_PUNTOS - 1),
-    f"{UMBRAL_PUNTOS} o más": (UMBRAL_PUNTOS, 10**6),
-}
-
-
-def dibujar_parejas(parejas: list, nombre: str) -> None:
-    """Hoja con hasta 12 parejas de fotos, una al lado de otra, para mirarlas a ojo."""
-    casillas = []
-    for a, b, texto in parejas[:12]:
-        pareja = cv2.cvtColor(
-            np.hstack([cv2.resize(leer_gris(r), (160, 160)) for r in (a, b)]), cv2.COLOR_GRAY2BGR
-        )
-        cv2.putText(pareja, texto, (4, 14), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 255), 1)
-        casillas.append(pareja)
-    if not casillas:
-        return
-    while len(casillas) % 3:
-        casillas.append(np.zeros_like(casillas[0]))
-    filas = [np.hstack(casillas[i : i + 3]) for i in range(0, len(casillas), 3)]
-    (DATOS / "revision").mkdir(parents=True, exist_ok=True)
-    cv2.imwrite(str(DATOS / "revision" / f"{nombre}.jpg"), np.vstack(filas))
+# --- 1. La partición que trae el conjunto ----------------------------------------------------
 
 
 def particion_oficial() -> dict:
-    """¿Tienen las fotos de prueba de casting_data una copia en entrenamiento?"""
-    entrenamiento = [r for r, _ in fotos(AUMENTADAS / "train")]
-    prueba = [r for r, _ in fotos(AUMENTADAS / "test")]
-    bits = huellas_minimas(prueba, entrenamiento)
-    print(f"dHash: {int((bits <= UMBRAL_BITS).sum())} de {len(prueba)} con gemela")
+    """Cuántas fotos de prueba tienen una copia en entrenamiento."""
+    entrenamiento = [ruta for ruta, _ in fotos(AUMENTADAS / "train")]
+    prueba = [ruta for ruta, _ in fotos(AUMENTADAS / "test")]
 
-    # Con ORB, una muestra: comparar las 715 con las 6.633 llevaría horas
-    muestra = random.Random(SEMILLA).sample(prueba, MUESTRA_OFICIAL)
-    referencia = [puntos(leer_gris(r)) for r in entrenamiento]
-    consultas = [[puntos(leer_gris(r)), puntos(cv2.flip(leer_gris(r), 1))] for r in muestra]
-    mejores = repartir(_mejor_pareja, consultas, referencia)
-    comunes = [m for m, _ in mejores]
-    copias = sum(m >= UMBRAL_PUNTOS for m in comunes)
-    print(f"ORB: {copias} de {len(muestra)} fotos de prueba con copia en entrenamiento")
-    dibujar_parejas(
-        [(r, entrenamiento[j], f"{m} puntos") for r, (m, j) in zip(muestra, mejores, strict=True)],
-        "oficial_prueba_y_su_pareja",
+    huellas_entrenamiento = huellas(entrenamiento)
+    con_gemela = sum(
+        bool(bits_distintos(ruta, huellas_entrenamiento).min() <= UMBRAL_BITS) for ruta in prueba
     )
-    # Para el README: dos fotos de prueba junto a su copia en entrenamiento
-    ejemplos = [(r, entrenamiento[j], m) for r, (m, j) in zip(muestra, mejores, strict=True)]
-    fotos_en_pareja(
+    print(f"Huella: {con_gemela} de {len(prueba)} fotos de prueba con gemela en entrenamiento")
+
+    # Con ORB se miran 100 fotos elegidas al azar. Con las 715 tardaría horas.
+    muestra = random.Random(SEMILLA).sample(prueba, 100)
+    consultas = [[puntos(leer(ruta)), puntos(cv2.flip(leer(ruta), 1))] for ruta in muestra]
+    mejores = repartir(mas_parecida, consultas, [puntos(leer(ruta)) for ruta in entrenamiento])
+    copias = [
+        (ruta, entrenamiento[mejor], comunes)
+        for ruta, (mejor, comunes) in zip(muestra, mejores, strict=True)
+        if comunes >= UMBRAL_PUNTOS
+    ]
+    print(f"ORB: {len(copias)} de {len(muestra)} fotos de prueba con copia en entrenamiento")
+
+    # La figura del README: dos fotos de prueba junto a su copia
+    cuadricula(
         [
-            {
-                "fotos": [tal_cual(a), tal_cual(b)],
-                "titulos": [f"prueba: {a.name}", f"entrenamiento: {b.name}\n{m} puntos en común"],
-            }
-            for a, b, m in [e for e in ejemplos if e[2] >= UMBRAL_PUNTOS][:2]
+            [
+                (foto_gris(de_prueba), f"prueba: {de_prueba.name}"),
+                (foto_gris(copia), f"entrenamiento: {copia.name}\n{comunes} puntos en común"),
+            ]
+            for de_prueba, copia, comunes in copias[:2]
         ],
         INFORMES / "fuga_oficial.png",
     )
     return {
         "fotos_de_entrenamiento": len(entrenamiento),
         "fotos_de_prueba": len(prueba),
-        "dhash_fotos_de_prueba_con_gemela": int((bits <= UMBRAL_BITS).sum()),
+        "dhash_fotos_de_prueba_con_gemela": con_gemela,
         "orb_fotos_de_prueba_revisadas": len(muestra),
-        "orb_fotos_de_prueba_con_copia_en_entrenamiento": copias,
-        "orb_puntos_en_comun_con_la_mas_parecida": tramos(comunes, TRAMOS_PUNTOS),
+        "orb_fotos_de_prueba_con_copia_en_entrenamiento": len(copias),
     }
+
+
+# --- 2. Las 1.300 fotos originales -----------------------------------------------------------
+
+
+def agrupar(parejas: list, cuantas: int) -> np.ndarray:
+    """El número de grupo de cada foto. Al principio cada una está sola en el suyo, y cada
+    pareja de la misma pieza junta dos grupos. Así, si A va con B y B con C, van las tres."""
+    grupos = np.arange(cuantas)
+    for i, j, comunes in parejas:
+        if comunes >= UMBRAL_PUNTOS:
+            grupos[grupos == grupos[i]] = grupos[j]
+    return grupos
 
 
 def originales() -> dict:
-    """Agrupa las originales que son la misma pieza y guarda el grupo de cada una en
-    datos/grupos.csv, que es lo que lee particion.py."""
+    """Agrupa las fotos de la misma pieza y guarda los grupos en datos/grupos.csv."""
     lista = fotos(ORIGINALES)
-    rutas = [r for r, _ in lista]
-    bits = huellas_minimas(rutas, rutas, misma_lista=True)
-    print(f"dHash: {int((bits <= UMBRAL_BITS).sum())} de {len(rutas)} con alguna gemela")
+    rutas = [ruta for ruta, _ in lista]
+    etiquetas = [etiqueta for _, etiqueta in lista]
 
-    referencia = [puntos(leer_gris(r)) for r in rutas]
-    parejas = [p for lote in repartir(_parejas_desde, range(len(rutas)), referencia) for p in lote]
-    with (DATOS / "parejas_orb.csv").open("w", encoding="utf-8") as archivo:
-        archivo.write("i,j,puntos\n")
-        archivo.writelines(f"{i},{j},{c}\n" for i, j, c in parejas)
-    padre = list(range(len(rutas)))  # unión-búsqueda: cada foto apunta a la cabeza de su grupo
+    # La huella se equivoca mucho: da por gemelas miles de parejas de defectuosa y correcta
+    huellas_correctas = huellas([ruta for ruta, etiqueta in lista if etiqueta == 0])
+    errores_de_la_huella = sum(
+        int((bits_distintos(ruta, huellas_correctas) <= UMBRAL_BITS).sum())
+        for ruta, etiqueta in lista
+        if etiqueta == 1
+    )
 
-    def cabeza(i: int) -> int:
-        while padre[i] != i:
-            padre[i] = padre[padre[i]]
-            i = padre[i]
-        return i
-
-    for i, j, comunes in parejas:
-        if comunes >= UMBRAL_PUNTOS:
-            padre[cabeza(i)] = cabeza(j)
-    grupos = [cabeza(i) for i in range(len(rutas))]
-    miembros: dict[int, list[int]] = {}
-    for i, g in enumerate(grupos):
-        miembros.setdefault(g, []).append(i)
-    juntos = [m for m in miembros.values() if len(m) > 1]
-    mezclados = [m for m in juntos if len({lista[i][1] for i in m}) > 1]
-
+    por_foto = repartir(parejas_de, range(len(rutas)), [puntos(leer(ruta)) for ruta in rutas])
+    parejas = [pareja for lote in por_foto for pareja in lote]
+    grupos = agrupar(parejas, len(rutas)).tolist()
     with (DATOS / "grupos.csv").open("w", encoding="utf-8") as archivo:
         archivo.write("archivo,clase,etiqueta,grupo\n")
-        for (ruta, etiqueta), grupo in zip(lista, grupos, strict=True):
+        for ruta, etiqueta, grupo in zip(rutas, etiquetas, grupos, strict=True):
             archivo.write(f"{ruta.name},{ruta.parent.name},{etiqueta},{grupo}\n")
 
-    # Una defectuosa y una correcta son piezas distintas: su máximo marca el techo del azar
-    cruzadas = [p for p in parejas if lista[p[0]][1] != lista[p[1]][1]]
-    techo = max(c for _, _, c in cruzadas)
-    # Para mirar a ojo: las parejas que se agrupan por poco y las cruzadas que más comparten
-    justas = sorted((p for p in parejas if p[2] >= UMBRAL_PUNTOS), key=lambda p: p[2])
-    cruzadas.sort(key=lambda p: -p[2])
-    for nombre, elegidas in (("misma_pieza_por_poco", justas), ("defectuosa_y_correcta", cruzadas)):
-        dibujar_parejas(
-            [(rutas[i], rutas[j], f"{c} puntos") for i, j, c in elegidas], f"originales_{nombre}"
-        )
-    # Para el README: la pareja que más comparte y la cruzada que más comparte
-    i, j, c = max(parejas, key=lambda p: p[2])
-    k, m, d = cruzadas[0]
-    fotos_en_pareja(
-        [
-            {
-                "fotos": [tal_cual(rutas[i]), tal_cual(rutas[j])],
-                "titulos": [rutas[i].name, f"{rutas[j].name}\nla misma pieza: {c} puntos en común"],
-            },
-            {
-                "fotos": [tal_cual(rutas[k]), tal_cual(rutas[m])],
-                "titulos": [
-                    rutas[k].name,
-                    f"{rutas[m].name}\npiezas distintas: {d} puntos en común",
-                ],
-            },
-        ],
-        INFORMES / "fuga_originales.png",
-    )
+    # Una defectuosa y una correcta nunca son la misma pieza. La pareja de este tipo que más
+    # puntos comparte dice hasta dónde llega la casualidad, y el umbral va por encima.
+    distintas = [(i, j, comunes) for i, j, comunes in parejas if etiquetas[i] != etiquetas[j]]
+    piezas_distintas = max(distintas, key=lambda pareja: pareja[2])
+    misma_pieza = max(parejas, key=lambda pareja: pareja[2])
+
+    # La figura del README: esas dos parejas, para compararlas
+    filas = []
+    for (i, j, comunes), que_son in (
+        (misma_pieza, "la misma pieza"),
+        (piezas_distintas, "piezas distintas"),
+    ):
+        titulo = f"{rutas[j].name}\n{que_son}: {comunes} puntos en común"
+        filas.append([(foto_gris(rutas[i]), rutas[i].name), (foto_gris(rutas[j]), titulo)])
+    cuadricula(filas, INFORMES / "fuga_originales.png")
+
+    # Si algún grupo mezclara defectuosas y correctas, el umbral estaría mal puesto
+    con_defectuosas = {grupos[i] for i, etiqueta in enumerate(etiquetas) if etiqueta == 1}
+    con_correctas = {grupos[i] for i, etiqueta in enumerate(etiquetas) if etiqueta == 0}
+
     resultado = {
         "fotos": len(rutas),
-        "dhash_fotos_con_alguna_gemela": int((bits <= UMBRAL_BITS).sum()),
-        "dhash_parejas_de_una_defectuosa_y_una_correcta_gemelas": gemelas_cruzadas(lista),
-        "orb_maximo_entre_una_defectuosa_y_una_correcta": techo,
-        "orb_parejas_de_la_misma_pieza": sum(c >= UMBRAL_PUNTOS for _, _, c in parejas),
-        "grupos_de_mas_de_una_foto": len(juntos),
-        "fotos_en_esos_grupos": sum(len(m) for m in juntos),
-        "grupos_con_las_dos_etiquetas": len(mezclados),
+        "dhash_parejas_de_una_defectuosa_y_una_correcta_gemelas": errores_de_la_huella,
+        "orb_maximo_entre_una_defectuosa_y_una_correcta": piezas_distintas[2],
+        "grupos": len(set(grupos)),
+        "fotos_del_grupo_mas_grande": Counter(grupos).most_common(1)[0][1],
+        "grupos_con_las_dos_etiquetas": len(con_defectuosas & con_correctas),
     }
-    print(f"ORB: {resultado}")
+    print(f"Originales: {resultado}")
     return resultado
 
 
 def main() -> None:
-    guardar_json(
-        {
-            "umbral_dhash_bits": UMBRAL_BITS,
-            "umbral_orb_puntos": UMBRAL_PUNTOS,
-            "particion_oficial_casting_data": particion_oficial(),
-            "originales_casting_512x512": originales(),
-        },
-        "fuga.json",
-    )
+    resultado = {
+        "umbral_dhash_bits": UMBRAL_BITS,
+        "umbral_orb_puntos": UMBRAL_PUNTOS,
+        "particion_oficial_casting_data": particion_oficial(),
+        "originales_casting_512x512": originales(),
+    }
+    guardar_json(resultado, "fuga.json")
 
 
 if __name__ == "__main__":

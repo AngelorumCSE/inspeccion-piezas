@@ -1,32 +1,33 @@
-# Atajos para las tareas habituales: make instalar, make pruebas, make entrenar...
+# Atajos para lo que más se usa. Por ejemplo: make pruebas
 
-.PHONY: instalar instalar-todo pruebas estilo datos entrenar imagen arrancar
+.PHONY: instalar instalar-todo pruebas estilo datos entrenar arrancar docker
 
-instalar:  # la API y las herramientas de pruebas (en un entorno virtual)
-	pip install -e ".[api,dev]"
+instalar:  # la API y las pruebas
+	pip install -e ".[dev]"
 
 instalar-todo:  # además, PyTorch y lo necesario para entrenar
-	pip install -e ".[api,dev,entrenar]"
+	pip install -e ".[dev,entrenar]"
 
-pruebas:  # ejecuta las pruebas y mide la cobertura
+arrancar:  # pone la API en marcha en http://localhost:8000
+	uvicorn inspeccion.api:app --reload
+
+docker:  # lo mismo, pero dentro de Docker
+	docker build -f docker/api.Dockerfile -t inspeccion-piezas .
+	docker run --rm -p 8000:8000 inspeccion-piezas
+
+pruebas:
 	pytest --cov
 
-estilo:  # revisa el estilo del código
+estilo:
 	ruff check .
 	ruff format --check .
 
-datos:  # descarga el conjunto, busca fotos repetidas y reparte las originales
+datos:  # descarga las fotos, busca las repetidas y las reparte (unos 5 minutos)
 	python -m entrenamiento.descargar
 	python -m entrenamiento.fuga
 	python -m entrenamiento.particion
 
-entrenar:  # entrena las dos redes, las evalúa y exporta la ResNet18 a ONNX
+entrenar:  # entrena las dos redes, las mide y exporta la ResNet18 (unos 4 minutos)
 	python -m entrenamiento.entrenar
 	python -m entrenamiento.evaluar
 	python -m entrenamiento.exportar
-
-imagen:  # construye la imagen de Docker de la API
-	docker build -f docker/api.Dockerfile -t inspeccion-piezas .
-
-arrancar: imagen  # arranca la API en http://localhost:8000
-	docker run --rm -p 8000:8000 inspeccion-piezas

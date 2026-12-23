@@ -11,8 +11,8 @@
 
 Una red neuronal que mira la foto de una pieza de fundición y dice si tiene defectos. La
 pieza es el impulsor de una bomba sumergible, fotografiado desde arriba. La red es una
-ResNet18 ajustada con PyTorch sobre 1.300 fotos industriales reales; se exporta a ONNX y la
-sirve una API en FastAPI que no necesita PyTorch.
+ResNet18 ajustada con PyTorch sobre 1.300 fotos industriales reales. Después se guarda en
+formato ONNX, y así la API, hecha con FastAPI, la usa sin tener PyTorch instalado.
 
 La demo está en https://inspeccion-piezas.vercel.app: se sube una foto, o se pulsa en una de
 las seis de ejemplo, y la API devuelve la probabilidad de que la pieza sea defectuosa. La
@@ -47,10 +47,10 @@ Con 260 fotos de prueba que la red no había visto, de piezas que tampoco había
 | AUC ROC | 0,995 | 1,000 |
 | Umbral, elegido con validación | 0,2331 | 0,9929 |
 
-La CNN de referencia aprende desde cero y sirve para medir cuánto aporta partir de una red
-que ya sabe ver, porque la ResNet18 viene entrenada con ImageNet. Las dos ordenan bien las
-piezas (AUC por encima de 0,99), pero para detectar el 99 % de las defectuosas la CNN tiene
-que mandar a revisar casi una de cada cinco correctas. La ResNet18, ninguna.
+La CNN de referencia es una red pequeña que aprende desde cero. Está para comparar: la
+ResNet18 ya viene entrenada con ImageNet, y así se ve cuánto se gana con eso. Las dos ordenan
+bien las piezas (AUC por encima de 0,99), pero para detectar el 99 % de las defectuosas la CNN
+tiene que mandar a revisar casi una de cada cinco correctas. La ResNet18, ninguna.
 
 La única defectuosa que se escapa es `cast_def_0_1139.jpeg`. Tiene un agujerito en el borde,
 arriba a la izquierda, y la red le da una probabilidad de defecto de 0,9912, a menos de dos
@@ -63,9 +63,9 @@ con la medida.
 
 La pérdida de validación de la CNN va a saltos, algo habitual en una red que empieza de cero
 con 832 fotos. Por eso se le dejan hasta 100 épocas y se para cuando lleva 10 sin mejorar. Con
-3, como la ResNet18, se paraba en la séptima con una pérdida de validación de 0,54, sin haber
-aprendido casi nada; así acaba en la época 60 con 0,07. La ResNet18 llega a su mejor época en
-la 11: tres ajustando solo la capa nueva y ocho con toda la red.
+3, como la ResNet18, se paraba en la séptima sin haber aprendido casi nada (pérdida de
+validación de 0,54). Con 10, su mejor época es la 60, con 0,07. La mejor de la ResNet18 es la
+11: tres ajustando solo la capa nueva y ocho con toda la red.
 
 Todas las cifras salen de [informes/metricas.json](informes/metricas.json), que escribe
 `evaluar.py` y lee la API, y la clase de cada foto de prueba según la red está en
@@ -82,7 +82,7 @@ flowchart TD
     end
     subgraph modelo ["Modelo, con PyTorch"]
         direction LR
-        E["entrenar.py<br>CNN y ResNet18"] --> V["evaluar.py<br>umbral, prueba y Grad-CAM"]
+        E["entrenar.py<br>CNN y ResNet18"] --> V["evaluar.py<br>umbral, métricas y Grad-CAM"]
         V --> X["exportar.py<br>ONNX"]
     end
     subgraph servicio ["Servicio, sin PyTorch"]
@@ -93,38 +93,31 @@ flowchart TD
     datos --> modelo --> servicio
 ```
 
-Los scripts de `entrenamiento/` se ejecutan en orden y cada uno deja sus resultados en
-`informes/`. La API, en `src/inspeccion/`, solo necesita el modelo exportado
-(`modelos/piezas.onnx`) y su umbral (`informes/metricas.json`).
+Los scripts de `entrenamiento/` se ejecutan en ese orden y cada uno deja sus resultados en
+`informes/`. La API está en `src/inspeccion/` y solo necesita dos archivos: la red
+(`modelos/piezas.onnx`) y las métricas, de donde saca el umbral (`informes/metricas.json`).
 
 ### Decisiones de diseño
 
-**Una sola forma de preparar la foto.** `src/inspeccion/preparar.py` decodifica la foto con
-OpenCV, la pasa a RGB, la reduce a 224 x 224 y la normaliza con la media y la desviación de
-ImageNet. La usan igual el entrenamiento y la API. Si cada uno lo hiciera a su manera (otro
-tamaño, BGR en vez de RGB, otra normalización), el modelo fallaría en la API sin dar ningún
-error y con buenas métricas en el entrenamiento.
+**Las fotos se preparan en un solo sitio.** La función `preparar()` abre la foto con OpenCV,
+la pasa a RGB, la reduce a 224 x 224 y la normaliza como en ImageNet. La usan el entrenamiento
+y la API. Si cada uno lo hiciera por su cuenta y algo no coincidiera (el tamaño, el orden de los
+colores), la API fallaría sin dar ningún error, y con buenas métricas en el entrenamiento.
 
-**La API no lleva PyTorch.** El modelo se exporta a ONNX y lo ejecuta ONNX Runtime, mucho más
-ligero, así que la imagen de Docker y la función de Vercel se quedan en lo justo: FastAPI,
-ONNX Runtime, OpenCV y NumPy. Al exportar se comprueba que PyTorch y ONNX Runtime dan los mismos
-logits; en 32 fotos de prueba, la mayor diferencia es de 6·10⁻⁵.
+**La API no lleva PyTorch.** ONNX Runtime ocupa mucho menos, y tanto la imagen de Docker como
+la función de Vercel se quedan pequeñas. Al exportar la red se comprueba que PyTorch y ONNX
+Runtime responden lo mismo: en 32 fotos de prueba, la mayor diferencia entre logits es de
+6·10⁻⁵.
 
-**La inspección es una función `def`, no `async def`.** La red ocupa la CPU mientras calcula.
-En una función `async` eso pararía el bucle de eventos, y con él todas las demás peticiones;
-las funciones `def`, en cambio, FastAPI las ejecuta en un hilo aparte. Lo que devuelve cada
-ruta está escrito como modelo de Pydantic, y de ahí sale la documentación de `/docs`.
+**La función que inspecciona es `def` y no `async def`.** La red ocupa la CPU mientras calcula.
+En una función `async`, el servidor se quedaría parado hasta que terminase. Las funciones `def`
+las ejecuta FastAPI en un hilo aparte, y mientras tanto puede atender a otros.
 
-**Dos fases para la ResNet18.** Primero se entrena solo la capa nueva (la de un logit), con el
-resto congelado, y después toda la red con una tasa de aprendizaje diez veces menor, para no
-estropear lo que aprendió con ImageNet. El aumento de datos usa giros de 90 grados, espejos y
-cambios de brillo: la pieza es redonda y se fotografía desde arriba, así que girada sigue
-siendo una foto posible.
-
-**Las pruebas de la API no dependen del modelo.** `tests/conftest.py` fabrica un ONNX
-diminuto que suma el brillo de la foto: una foto clara sale defectuosa y una oscura, correcta.
-Así se prueban las rutas y los errores sin el modelo de verdad. Aparte, otra prueba pasa las
-seis fotos de ejemplo por el modelo real.
+**La ResNet18 se entrena en dos fases.** Primero solo la última capa, que es nueva, con el
+resto congelado. Después toda la red, con una tasa de aprendizaje diez veces menor para que no
+olvide lo que aprendió con ImageNet. Mientras entrena, las fotos se giran, se voltean y cambian
+de brillo. La pieza es redonda y se fotografía desde arriba, así que girada sigue siendo una
+foto posible.
 
 ## Los datos
 
@@ -149,38 +142,40 @@ con el mapa de Grad-CAM al lado y no encima.
 
 ## La fuga de datos de la partición oficial
 
-Según su descripción en Kaggle, las fotos de `casting_data` ya vienen aumentadas (giradas,
-desplazadas, ampliadas) a partir de las 1.300 originales. Si el aumento se hizo antes de
-partirlas, en prueba hay copias de fotos de entrenamiento y la prueba mide en parte memoria.
-Antes de entrenar había que comprobarlo; lo hace `entrenamiento/fuga.py`.
+El conjunto ya trae una partición hecha, la de `casting_data`. Según su descripción en Kaggle,
+esas fotos son copias giradas, desplazadas o ampliadas de las 1.300 originales. Si las copias
+se hicieron antes de repartir, en prueba hay fotos que la red ya ha visto al entrenar, y
+acertarlas no tiene mérito. Eso es una fuga de datos, y había que comprobarlo antes de
+entrenar. Lo hace `entrenamiento/fuga.py`.
 
-La primera idea, una huella de 64 bits (dHash) comparando también los giros y el espejo, no
-sirve con estas fotos. Dice que 711 de las 715 fotos de prueba tienen una gemela en
-entrenamiento, sí, pero también da por gemelas 5.547 parejas formadas por una foto defectuosa
-y una correcta, que por fuerza son de piezas distintas. Todas las fotos muestran la misma
-pieza, centrada y con la misma luz, y 64 bits no dan para separarlas.
+La primera idea fue resumir cada foto en una huella de 64 bits (dHash) y comparar las huellas,
+también con la foto girada y en espejo. Con estas fotos no sirve. Dice que 711 de las 715 de
+prueba tienen una gemela en entrenamiento, sí, pero también da por gemelas 5.547 parejas de una
+defectuosa y una correcta, que por fuerza son piezas distintas. Todas las fotos son de la misma
+clase de pieza, centrada y con la misma luz, y 64 bits no dan para separarlas.
 
-Lo que sí funciona es buscar puntos característicos ORB y contar cuántos reaparecen en la otra
-foto en su sitio, admitiendo un giro, un desplazamiento y un cambio de escala (RANSAC descarta
-las coincidencias que no encajan). Comparadas así, 99 de 100 fotos de prueba tomadas al azar
-comparten 60 puntos o más con alguna de entrenamiento. Son la misma foto, girada o ampliada:
+Lo que sí funciona es ORB, que busca detalles reconocibles en las dos fotos (una marca, una
+rebaba) y permite contar cuántos coinciden aunque una esté girada, movida o ampliada. RANSAC
+descarta las coincidencias que no encajan con ese giro. Comparadas así, 99 de 100 fotos de
+prueba tomadas al azar comparten 60 puntos o más con alguna de entrenamiento. Son la misma
+foto, girada o ampliada:
 
 ![Dos fotos de prueba de la partición oficial junto a su copia en entrenamiento](informes/fuga_oficial.png)
 
 En esa prueba, un modelo que se aprendiera de memoria las fotos de entrenamiento sacaría muy
 buena nota, así que este proyecto no la usa: entrena y mide con las 1.300 originales.
 
-Pero las originales tampoco son 1.300 piezas distintas, porque muchas piezas están
-fotografiadas varias veces, movidas o giradas. Para saber a partir de cuántos puntos en común
-dos fotos son la misma pieza vuelven a servir las parejas de una defectuosa y una correcta.
-Son piezas distintas, y la que más comparte llega a 56 puntos:
+Pero las originales tampoco son 1.300 piezas distintas, porque muchas están fotografiadas
+varias veces, movidas o giradas. Para saber cuántos puntos comparten dos fotos de la misma
+pieza vuelven a servir las parejas de una defectuosa y una correcta. Son piezas distintas, y
+la que más comparte llega a 56 puntos:
 
 ![Arriba, dos fotos de la misma pieza; abajo, una defectuosa y una correcta con 56 puntos en común](informes/fuga_originales.png)
 
 Con el umbral en 60, las 1.300 fotos quedan en 361 grupos, el mayor de 20 fotos, y ningún
-grupo mezcla defectuosas y correctas. `particion.py` reparte grupos enteros con
-`StratifiedGroupKFold`: las fotos de una pieza caen siempre del mismo lado y cada parte
-conserva la proporción de defectuosas.
+grupo mezcla defectuosas y correctas. `particion.py` reparte los grupos enteros con
+`StratifiedGroupKFold`, de scikit-learn, que además mantiene en cada parte la misma proporción
+de defectuosas.
 
 | Parte | Fotos | Defectuosas | Correctas |
 |---|---:|---:|---:|
@@ -196,9 +191,8 @@ La partición, con el grupo de cada foto, está en
 
 La red da una probabilidad de defecto y hace falta un umbral para decidir. En una línea de
 producción, dejar pasar una pieza mala cuesta más que revisar a mano una buena, así que el
-umbral es el más alto con el que se detecta al menos el 99 % de las defectuosas de
-validación. Se elige con validación y no con prueba; la prueba se usa una sola vez, con el
-umbral ya fijo.
+umbral es el más alto que detecta al menos el 99 % de las defectuosas. Se elige con las fotos
+de validación. Las de prueba se usan una sola vez, con el umbral ya fijo.
 
 Con 125 defectuosas en validación, ese 1 % es una foto. La ResNet18 separa del todo las dos
 clases en validación, de modo que la regla deja el umbral en la segunda defectuosa con menos
@@ -239,10 +233,13 @@ curl -F "foto=@ejemplos/cast_def_0_5978.jpeg" https://inspeccion-piezas.vercel.a
 {"resultado": "defectuosa", "probabilidad_defecto": 0.9996, "umbral": 0.9929}
 ```
 
-Los errores también llegan en JSON y en español: 400 si falta la foto o el archivo no es una
-imagen, 413 si pasa de 4 MB y 404 o 405 si la dirección o el método no existen. En Vercel, una
-petición de más de 4,5 MB ni siquiera llega a la API: la corta el propio Vercel con su 413, en
-texto.
+Si el archivo no es una imagen, la API responde un 400, y si la foto pasa de 4 MB, un 413. En
+los dos casos, con el motivo en `detail`. Los demás errores son los que FastAPI da por su
+cuenta, como el 422 cuando falta la foto. En la demo hay uno más: si se suben más de 4,5 MB,
+es Vercel quien corta, y la petición ni siquiera llega a la API.
+
+En [/docs](https://inspeccion-piezas.vercel.app/docs) está cada dirección con sus respuestas, y
+se puede probar desde el navegador.
 
 ## Limitaciones
 
@@ -260,16 +257,18 @@ inflada. Además, las etiquetas del conjunto se dan por buenas.
 
 ## Ejecutar en local
 
+Hace falta Python 3.12 o posterior.
+
 ```bash
 git clone https://github.com/AngelorumCSE/inspeccion-piezas.git
 cd inspeccion-piezas
 python3 -m venv .venv && source .venv/bin/activate
 make instalar      # la API y las pruebas, sin PyTorch
 make pruebas
-uvicorn --factory inspeccion.api:create_app --port 8000 --reload
+make arrancar      # la API, en http://localhost:8000
 ```
 
-Con Docker basta `make arrancar`, que construye la imagen y la sirve en http://localhost:8000.
+Con Docker basta `make docker`, que construye la imagen y la arranca en la misma dirección.
 
 ## Volver a entrenar
 
@@ -289,27 +288,30 @@ está en la carpeta de Python dentro de Aplicaciones.
 
 ## Pruebas y CI
 
-`make pruebas` pasa 41 pruebas con pytest (sin PyTorch se saltan las 5 del entrenamiento).
-Cubren la preparación de la foto, las dos formas de buscar duplicados y todas las rutas de la
-API, errores incluidos, con el modelo de mentira. También pasan las fotos de ejemplo por el
-modelo real y comprueban, si está PyTorch, las dos redes, el aumento de datos, la regla del
-umbral y que el ONNX exportado da lo mismo que PyTorch.
+`make pruebas` pasa 31 pruebas con pytest. Las de la API usan la red de verdad: le mandan las
+seis fotos de ejemplo, un archivo que no es una foto, otro vacío y otro demasiado grande. Las
+demás comprueban cómo se preparan las fotos y cómo se buscan las repetidas. Cinco son del
+entrenamiento y se saltan solas si PyTorch no está instalado.
 
-En cada push, GitHub Actions revisa el estilo con ruff, pasa las pruebas sin PyTorch (las que
-lo necesitan se saltan solas) con una cobertura mínima del 90 % y construye la imagen de
-Docker. Después comprueba que la imagen no lleva PyTorch, la arranca y le pide que inspeccione
-una foto defectuosa y otra correcta.
+En cada push, GitHub Actions revisa el estilo con ruff y pasa las pruebas, con una cobertura
+mínima de la API del 90 %. Después construye la imagen de Docker, la arranca y le manda las
+fotos de ejemplo para ver si acierta.
 
 ## Estructura
 
 ```
 inspeccion-piezas/
-├── src/inspeccion/          la API: lo único que va a Docker y a Vercel
-│   ├── api.py               rutas de FastAPI y modelo ONNX
-│   ├── portada.py           la página de la demo
-│   ├── preparar.py          de JPEG a la entrada del modelo, con OpenCV
-│   └── duplicados.py        huella dHash y puntos ORB
-├── entrenamiento/           descargar, fuga, particion, entrenar, evaluar y exportar
+├── src/inspeccion/          la API
+│   ├── api.py               las direcciones y la red en ONNX
+│   ├── preparar.py          convierte la foto en lo que espera la red
+│   └── portada.html         la página de la demo
+├── entrenamiento/           de las fotos de Kaggle al modelo
+│   ├── descargar.py
+│   ├── fuga.py              busca fotos repetidas (con duplicados.py)
+│   ├── particion.py
+│   ├── entrenar.py
+│   ├── evaluar.py           umbral, métricas y Grad-CAM
+│   └── exportar.py          de PyTorch a ONNX
 ├── modelos/piezas.onnx      la ResNet18 exportada (45 MB)
 ├── informes/                métricas, partición, fuga y figuras
 ├── ejemplos/                seis fotos de prueba, sin modificar

@@ -1,10 +1,7 @@
-"""Descarga el conjunto de datos de Kaggle en datos/.
+"""Descarga las fotos de Kaggle a la carpeta datos/. Son unos 100 MB.
 
-Es «casting product image data for quality inspection», de Ravirajsinh Dabhi, con licencia
-CC BY-NC-ND 4.0 (ver el README):
-https://www.kaggle.com/datasets/ravirajsinh45/real-life-industrial-dataset-of-casting-product
-
-Como es público, kagglehub lo baja sin cuenta de Kaggle (unos 100 MB).
+El conjunto es «casting product image data for quality inspection», de Ravirajsinh Dabhi.
+Es público, así que no hace falta tener cuenta en Kaggle.
 
     python -m entrenamiento.descargar
 """
@@ -14,18 +11,19 @@ from pathlib import Path
 
 import kagglehub
 
-from entrenamiento.comun import AUMENTADAS, DATOS, ORIGINALES
+from entrenamiento.comun import AUMENTADAS, ORIGINALES, fotos
 
 CONJUNTO = "ravirajsinh45/real-life-industrial-dataset-of-casting-product"
 
 
 def main() -> None:
-    origen = Path(kagglehub.dataset_download(CONJUNTO))
-    # Dentro del zip cada carpeta viene repetida: casting_data/casting_data/train...
-    for destino in (ORIGINALES, AUMENTADAS):
-        shutil.copytree(origen / destino.name / destino.name, destino, dirs_exist_ok=True)
-    for carpeta in sorted(DATOS.glob("**/*_front")):
-        print(f"{len(list(carpeta.glob('*.jpeg'))):5d} fotos en {carpeta.relative_to(DATOS)}")
+    descarga = Path(kagglehub.dataset_download(CONJUNTO))
+    for carpeta in (ORIGINALES, AUMENTADAS):
+        # En la descarga, cada carpeta viene metida dentro de otra con el mismo nombre
+        shutil.copytree(descarga / carpeta.name / carpeta.name, carpeta, dirs_exist_ok=True)
+    print(f"{len(fotos(ORIGINALES))} fotos originales")
+    print(f"{len(fotos(AUMENTADAS / 'train'))} copias de entrenamiento")
+    print(f"{len(fotos(AUMENTADAS / 'test'))} copias de prueba")
 
 
 if __name__ == "__main__":

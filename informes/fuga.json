@@ -6,21 +6,14 @@
     "fotos_de_prueba": 715,
     "dhash_fotos_de_prueba_con_gemela": 711,
     "orb_fotos_de_prueba_revisadas": 100,
-    "orb_fotos_de_prueba_con_copia_en_entrenamiento": 99,
-    "orb_puntos_en_comun_con_la_mas_parecida": {
-      "menos de 25": 0,
-      "de 25 a 59": 1,
-      "60 o más": 99
-    }
+    "orb_fotos_de_prueba_con_copia_en_entrenamiento": 99
   },
   "originales_casting_512x512": {
     "fotos": 1300,
-    "dhash_fotos_con_alguna_gemela": 1233,
     "dhash_parejas_de_una_defectuosa_y_una_correcta_gemelas": 5547,
     "orb_maximo_entre_una_defectuosa_y_una_correcta": 56,
-    "orb_parejas_de_la_misma_pieza": 2514,
-    "grupos_de_mas_de_una_foto": 265,
-    "fotos_en_esos_grupos": 1204,
+    "grupos": 361,
+    "fotos_del_grupo_mas_grande": 20,
     "grupos_con_las_dos_etiquetas": 0
   }
 }

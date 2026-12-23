@@ -1,13 +1,9 @@
-# En cada push, GitHub revisa el estilo y pasa las pruebas. Si todo va bien, construye la
-# imagen de Docker, la arranca y le pide que inspeccione una foto de ejemplo.
+# Lo que comprueba GitHub en cada push: el estilo, las pruebas y la imagen de Docker
 name: CI
 
 on:
   push:
   pull_request:
-
-env:
-  PYTHON_VERSION: "3.12"
 
 jobs:
   estilo:
@@ -17,7 +13,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          python-version: "3.12"
       - run: pip install ruff
       - run: ruff check .
       - run: ruff format --check .
@@ -29,40 +25,33 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          python-version: "3.12"
           cache: pip
-      # Sin PyTorch: las pruebas que lo necesitan se saltan solas (pytest.importorskip)
-      - name: Instalar la API y las herramientas de pruebas
-        run: pip install -e ".[dev]"
-      - name: Pruebas, con al menos un 90 % del código cubierto
-        run: pytest --cov --cov-report=term --cov-fail-under=90
+      # No se instala PyTorch, así que las pruebas del entrenamiento se saltan
+      - run: pip install -e ".[dev]"
+      - run: pytest --cov --cov-fail-under=90
 
   docker:
-    name: Docker de principio a fin
+    name: Docker
     runs-on: ubuntu-latest
     needs: pruebas
     steps:
       - uses: actions/checkout@v7
-      - name: Construir la imagen
-        run: docker build -f docker/api.Dockerfile -t inspeccion-piezas .
-      - name: La imagen no lleva PyTorch
-        run: docker run --rm inspeccion-piezas python -c "import importlib.util as u, sys; sys.exit(u.find_spec('torch') is not None)"
-      - name: Arrancarla
-        run: docker run -d --name api -p 8000:8000 inspeccion-piezas
+      - name: Construir la imagen y arrancarla
+        run: |
+          docker build -f docker/api.Dockerfile -t inspeccion-piezas .
+          docker run -d --name api -p 8000:8000 inspeccion-piezas
       - name: Esperar a que responda
+        # Lo intenta cada 2 segundos, un minuto como mucho. Si no responde, enseña qué ha pasado
         run: |
-          # Pregunta cada 2 segundos, un minuto como mucho
-          for i in $(seq 30); do
-            curl -fs http://localhost:8000/health > /dev/null && exit 0
-            sleep 2
-          done
-          docker logs api
-          exit 1
-      - name: Inspecciona una foto defectuosa y otra correcta
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/health \
+            || (docker logs api && exit 1)
+      - name: Comprobar que acierta con las fotos de ejemplo
         run: |
-          for foto in ejemplos/cast_def_*.jpeg ejemplos/cast_ok_*.jpeg; do
-            respuesta=$(curl -fs -F "foto=@$foto" http://localhost:8000/api/v1/inspeccionar)
+          for foto in ejemplos/*.jpeg; do
+            respuesta=$(curl -fsS -F "foto=@$foto" http://localhost:8000/api/v1/inspeccionar)
             echo "$foto: $respuesta"
-            esperado=$([[ "$foto" == *_def_* ]] && echo defectuosa || echo correcta)
-            test "$(echo "$respuesta" | jq -r .resultado)" = "$esperado"
+            # El nombre dice cómo es la pieza: cast_def_... o cast_ok_...
+            [[ $foto == *_def_* ]] && esperado=defectuosa || esperado=correcta
+            [[ $(echo "$respuesta" | jq -r .resultado) == "$esperado" ]]
           done

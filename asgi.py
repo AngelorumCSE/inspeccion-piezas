@@ -1,20 +1,15 @@
-"""Entrada de la API en Vercel.
+"""Entrada de la API en Vercel, que busca una variable «app» en un archivo asgi.py.
 
-Vercel busca un archivo asgi.py con una variable «app» y lo sirve como una función serverless.
-En local y en Docker no se usa: allí la API arranca con uvicorn (ver docker/api.Dockerfile).
+Solo se usa allí. En local y en Docker la API arranca con uvicorn.
 
-La configuración está en vercel.json, que al ser JSON no admite comentarios. «ignoreCommand»
-evita despliegues inútiles: si el último commit no toca la API, el modelo, su umbral ni las
-fotos de ejemplo, Vercel no vuelve a desplegar. Si no hay commit anterior con el que
-comparar (el primero del repositorio), despliega siempre.
+En vercel.json, «ignoreCommand» evita despliegues que no hacen falta: si el último commit no
+toca la API ni el modelo, Vercel deja la versión que ya está publicada.
 """
 
 import sys
 from pathlib import Path
 
-# El paquete está en src/, que Vercel no añade a la ruta de búsqueda
-sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+# El paquete está en src/, y Vercel no busca ahí si no se le dice
+sys.path.insert(0, str(Path(__file__).parent / "src"))
 
-from inspeccion.api import create_app  # noqa: E402
-
-app = create_app()
+from inspeccion.api import app  # noqa: E402, F401

@@ -1,4 +1,4 @@
-"""Rutas y lecturas que comparten los scripts de entrenamiento."""
+"""Carpetas y funciones pequeñas que comparten los demás scripts."""
 
 import csv
 import json
@@ -9,19 +9,19 @@ DATOS = RAIZ / "datos"
 INFORMES = RAIZ / "informes"
 MODELOS = RAIZ / "modelos"
 
-# Las dos carpetas del conjunto (ver descargar.py)
-ORIGINALES = DATOS / "casting_512x512"  # 1.300 fotos de 512x512, sin aumentar
-AUMENTADAS = DATOS / "casting_data"  # 7.348 fotos de 300x300, ya aumentadas y partidas
+# Las dos carpetas que trae el conjunto de Kaggle
+ORIGINALES = DATOS / "casting_512x512"  # las 1.300 fotos originales
+AUMENTADAS = DATOS / "casting_data"  # 7.348 copias giradas y ampliadas, ya repartidas
 
-# Etiquetas: 1 para las defectuosas, que son las que hay que encontrar
+# El 1 es para las defectuosas, porque son las que hay que encontrar
 CLASES = {"ok_front": 0, "def_front": 1}
 
 PARTICION = INFORMES / "particion.csv"
-SEMILLA = 2026
+SEMILLA = 2026  # con una semilla fija, lo que se hace al azar sale siempre igual
 
 
 def fotos(carpeta: Path) -> list[tuple[Path, int]]:
-    """Las fotos de una carpeta con subcarpetas def_front y ok_front, con su etiqueta."""
+    """Las fotos de una carpeta, cada una con su etiqueta (0 correcta, 1 defectuosa)."""
     return [
         (ruta, etiqueta)
         for clase, etiqueta in CLASES.items()
@@ -29,10 +29,10 @@ def fotos(carpeta: Path) -> list[tuple[Path, int]]:
     ]
 
 
-def leer_particion() -> list[dict]:
-    """Las filas de informes/particion.csv: archivo, clase, etiqueta, grupo y parte."""
+def leer_particion(parte: str) -> list[dict]:
+    """Las fotos de una parte: «entrenamiento», «validacion» o «prueba»."""
     with PARTICION.open(encoding="utf-8") as archivo:
-        filas = list(csv.DictReader(archivo))
+        filas = [fila for fila in csv.DictReader(archivo) if fila["parte"] == parte]
     for fila in filas:
         fila["etiqueta"] = int(fila["etiqueta"])
         fila["ruta"] = ORIGINALES / fila["clase"] / fila["archivo"]
@@ -40,7 +40,5 @@ def leer_particion() -> list[dict]:
 
 
 def guardar_json(datos: dict, nombre: str) -> None:
-    """Guarda un diccionario en informes/, legible y con tildes."""
-    INFORMES.mkdir(exist_ok=True)
     texto = json.dumps(datos, ensure_ascii=False, indent=2) + "\n"
     (INFORMES / nombre).write_text(texto, encoding="utf-8")

@@ -1,7 +1,7 @@
-"""Exporta la ResNet18 a ONNX, para servirla sin PyTorch.
+"""Guarda la ResNet18 en ONNX, un formato que se puede usar sin tener PyTorch instalado.
 
-La API carga modelos/piezas.onnx con ONNX Runtime, que ocupa mucho menos que PyTorch y
-arranca antes. Al exportar se comprueba que ONNX y PyTorch dan los mismos logits.
+La API abre ese archivo (modelos/piezas.onnx) con ONNX Runtime, que ocupa mucho menos que
+PyTorch. Al terminar se comprueba que las dos versiones de la red responden lo mismo.
 
     python -m entrenamiento.exportar
 """
@@ -19,41 +19,37 @@ from entrenamiento.evaluar import abrir
 RUTA = MODELOS / "piezas.onnx"
 
 
-def exportar_onnx(modelo: torch.nn.Module, ruta) -> None:
-    """Como exportar_onnx del proyecto de dígitos, con una foto de 3x224x224 y un logit."""
-    modelo.eval()
-    ejemplo = torch.zeros(1, 3, 224, 224)  # entrada de ejemplo con la forma que espera la red
+def exportar_onnx(red: torch.nn.Module, ruta) -> None:
+    # PyTorch exporta la red viendo qué hace con una foto. Vale cualquiera de este tamaño
+    foto = torch.zeros(1, 3, 224, 224)
     with warnings.catch_warnings():
-        # El exportador clásico (dynamo=False) avisa de que quedará obsoleto; aquí funciona igual
-        warnings.simplefilter("ignore", category=DeprecationWarning)
-        warnings.simplefilter("ignore", category=FutureWarning)
+        # dynamo=False usa el exportador antiguo. Avisa de que algún día lo quitarán
+        warnings.simplefilter("ignore")
         torch.onnx.export(
-            modelo,
-            (ejemplo,),
+            red.eval(),
+            (foto,),
             str(ruta),
             input_names=["foto"],
             output_names=["logit"],
-            dynamic_axes={"foto": {0: "lote"}, "logit": {0: "lote"}},  # lotes de cualquier tamaño
+            dynamic_axes={"foto": {0: "lote"}, "logit": {0: "lote"}},  # admite varias a la vez
             dynamo=False,
         )
 
 
-def diferencia_maxima(modelo: torch.nn.Module, ruta, fotos: torch.Tensor) -> float:
-    """Diferencia más grande entre los logits de PyTorch y los de ONNX Runtime."""
-    sesion = ort.InferenceSession(str(ruta), providers=["CPUExecutionProvider"])
+def diferencia_maxima(red: torch.nn.Module, ruta, fotos: torch.Tensor) -> float:
+    """La mayor diferencia entre los logits de PyTorch y los de ONNX Runtime."""
     with torch.no_grad():
-        referencia = modelo(fotos).numpy()
-    return float(np.abs(referencia - sesion.run(None, {"foto": fotos.numpy()})[0]).max())
+        con_pytorch = red(fotos).numpy()
+    con_onnx = ort.InferenceSession(ruta).run(None, {"foto": fotos.numpy()})[0]
+    return float(np.abs(con_pytorch - con_onnx).max())
 
 
 def main() -> None:
-    modelo = abrir("resnet18", torch.device("cpu"))
-    exportar_onnx(modelo, RUTA)
+    red = abrir("resnet18", torch.device("cpu"))
+    exportar_onnx(red, RUTA)
     fotos, _ = cargar("prueba")
-    diferencia = diferencia_maxima(modelo, RUTA, fotos[:32])
-    print(
-        f"{RUTA.name}: {RUTA.stat().st_size / 1e6:.1f} MB, diferencia con PyTorch {diferencia:.2e}"
-    )
+    diferencia = diferencia_maxima(red, RUTA, fotos[:32])
+    print(f"{RUTA.name} guardado. Diferencia máxima con PyTorch: {diferencia:.1e}")
     assert diferencia < 1e-4, "ONNX y PyTorch no dan lo mismo"
 
 

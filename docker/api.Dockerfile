@@ -1,28 +1,24 @@
-# Imagen de la API en FastAPI, servida con uvicorn. Lleva ONNX Runtime y OpenCV, pero no
-# PyTorch: el modelo ya está exportado a ONNX.
+# Imagen de la API. Lleva ONNX Runtime y OpenCV, pero no PyTorch.
 FROM python:3.12-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
-
 WORKDIR /app
+
+# Primero, el código y sus librerías
 COPY pyproject.toml README.md ./
 COPY src ./src
-# En modo editable (-e), el paquete se usa desde /app/src, y la API encuentra el modelo
-# donde lo busca: dos carpetas por encima de su código, en /app/modelos
-RUN pip install -e ".[api]"
-# El modelo, su umbral y las fotos de ejemplo de la portada
+RUN pip install --no-cache-dir -e .
+
+# Después, la red, su umbral y las fotos de ejemplo de la portada
 COPY modelos/piezas.onnx ./modelos/
 COPY informes/metricas.json ./informes/
 COPY ejemplos ./ejemplos
 
-# Sin permisos de administrador dentro del contenedor
-RUN useradd --create-home --uid 10001 api
+# La API se ejecuta con un usuario normal, sin permisos de administrador
+RUN useradd api
 USER api
 
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
-CMD ["uvicorn", "--factory", "inspeccion.api:create_app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+# Docker pregunta cada 30 segundos si la API sigue en marcha
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+CMD ["uvicorn", "inspeccion.api:app", "--host", "0.0.0.0", "--port", "8000"]
