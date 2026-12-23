@@ -1,7 +1,7 @@
 """Entrada de la API en Vercel.
 
-Vercel busca un archivo wsgi.py con una variable «app» y lo sirve como una función serverless.
-En local y en Docker no se usa: allí la API arranca con gunicorn (ver docker/api.Dockerfile).
+Vercel busca un archivo asgi.py con una variable «app» y lo sirve como una función serverless.
+En local y en Docker no se usa: allí la API arranca con uvicorn (ver docker/api.Dockerfile).
 
 La configuración está en vercel.json, que al ser JSON no admite comentarios. «ignoreCommand»
 evita despliegues inútiles: si el último commit no toca la API, el modelo, su umbral ni las

@@ -49,7 +49,13 @@ def modelo_falso(tmp_path):
 @pytest.fixture
 def metricas(tmp_path):
     """Un metricas.json como el de evaluar.py, con umbral 0,5."""
-    prueba = {"recall_defectuosas": 1.0, "precision_defectuosas": 1.0, "exactitud": 1.0}
+    prueba = {
+        "matriz_confusion": {"defectuosas_detectadas": 1, "correctas_aceptadas": 1},
+        "recall_defectuosas": 1.0,
+        "precision_defectuosas": 1.0,
+        "exactitud": 1.0,
+        "auc_roc": 1.0,
+    }
     datos = {
         "umbral": 0.5,
         "criterio_del_umbral": "de prueba",

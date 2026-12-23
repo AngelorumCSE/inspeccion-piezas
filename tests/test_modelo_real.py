@@ -5,9 +5,8 @@ mismo camino que una petición real: los bytes del JPEG, la preparación con Ope
 Runtime y el umbral de informes/metricas.json. No necesita PyTorch.
 """
 
-import io
-
 import pytest
+from fastapi.testclient import TestClient
 
 from inspeccion.api import EJEMPLOS, METRICAS, MODELO, create_app
 
@@ -16,15 +15,11 @@ pytestmark = pytest.mark.skipif(not MODELO.exists(), reason="falta modelos/pieza
 
 @pytest.fixture(scope="module")
 def cliente():
-    return create_app(MODELO, METRICAS).test_client()
+    return TestClient(create_app(MODELO, METRICAS))
 
 
 @pytest.mark.parametrize("foto", sorted(EJEMPLOS.glob("*.jpeg")), ids=lambda ruta: ruta.name)
 def test_las_fotos_de_ejemplo(cliente, foto):
-    respuesta = cliente.post(
-        "/api/v1/inspeccionar",
-        data={"foto": (io.BytesIO(foto.read_bytes()), foto.name)},
-        content_type="multipart/form-data",
-    )
+    respuesta = cliente.post("/api/v1/inspeccionar", files={"foto": (foto.name, foto.read_bytes())})
     esperado = "defectuosa" if "_def_" in foto.name else "correcta"
-    assert respuesta.json["resultado"] == esperado
+    assert respuesta.json()["resultado"] == esperado

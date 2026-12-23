@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "git rev-parse --verify --quiet HEAD^ > /dev/null && git diff --quiet HEAD^ HEAD -- src wsgi.py vercel.json pyproject.toml .python-version modelos informes/metricas.json ejemplos"
+  "framework": "fastapi",
+  "ignoreCommand": "git rev-parse --verify --quiet HEAD^ > /dev/null && git diff --quiet HEAD^ HEAD -- src asgi.py vercel.json pyproject.toml .python-version modelos informes/metricas.json ejemplos"
 }

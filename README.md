@@ -5,21 +5,23 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.15-EE4C2C?logo=pytorch&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-5.1-5C3EE8?logo=opencv&logoColor=white)
 ![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-1.32-005CED?logo=onnx&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?logo=fastapi&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 
 Una red neuronal que mira la foto de una pieza de fundición y dice si tiene defectos. La
 pieza es el impulsor de una bomba sumergible, fotografiado desde arriba. La red es una
 ResNet18 ajustada con PyTorch sobre 1.300 fotos industriales reales; se exporta a ONNX y la
-sirve una API en Flask que no necesita PyTorch.
+sirve una API en FastAPI que no necesita PyTorch.
 
 La demo está en https://inspeccion-piezas.vercel.app: se sube una foto, o se pulsa en una de
-las seis de ejemplo, y la API devuelve la probabilidad de que la pieza sea defectuosa.
+las seis de ejemplo, y la API devuelve la probabilidad de que la pieza sea defectuosa. La
+documentación de la API, desde la que también se puede probar, está en
+https://inspeccion-piezas.vercel.app/docs.
 
 > *English summary.* A defect detector for cast parts (submersible pump impellers). A ResNet18
 > pretrained on ImageNet is fine-tuned with PyTorch on 1,300 real industrial photos, exported to
-> ONNX and served by a Flask API that runs on ONNX Runtime and OpenCV, without PyTorch, both in
+> ONNX and served by a FastAPI app that runs on ONNX Runtime and OpenCV, without PyTorch, both in
 > Docker and on Vercel. Before training, the dataset's official split turned out to leak: its
 > test photos are rotated or zoomed copies of training photos (99 out of 100 sampled), which
 > ORB keypoints with RANSAC revealed after a perceptual hash proved useless on such uniform
@@ -85,7 +87,7 @@ flowchart TD
     end
     subgraph servicio ["Servicio, sin PyTorch"]
         direction LR
-        A["API en Flask<br>ONNX Runtime y OpenCV"] --> D["Docker"]
+        A["API en FastAPI<br>ONNX Runtime y OpenCV"] --> D["Docker"]
         A --> W["Vercel"]
     end
     datos --> modelo --> servicio
@@ -104,9 +106,14 @@ tamaño, BGR en vez de RGB, otra normalización), el modelo fallaría en la API 
 error y con buenas métricas en el entrenamiento.
 
 **La API no lleva PyTorch.** El modelo se exporta a ONNX y lo ejecuta ONNX Runtime, mucho más
-ligero, así que la imagen de Docker y la función de Vercel se quedan en lo justo: Flask, ONNX
-Runtime, OpenCV y NumPy. Al exportar se comprueba que PyTorch y ONNX Runtime dan los mismos
+ligero, así que la imagen de Docker y la función de Vercel se quedan en lo justo: FastAPI,
+ONNX Runtime, OpenCV y NumPy. Al exportar se comprueba que PyTorch y ONNX Runtime dan los mismos
 logits; en 32 fotos de prueba, la mayor diferencia es de 6·10⁻⁵.
+
+**La inspección es una función `def`, no `async def`.** La red ocupa la CPU mientras calcula.
+En una función `async` eso pararía el bucle de eventos, y con él todas las demás peticiones;
+las funciones `def`, en cambio, FastAPI las ejecuta en un hilo aparte. Lo que devuelve cada
+ruta está escrito como modelo de Pydantic, y de ahí sale la documentación de `/docs`.
 
 **Dos fases para la ResNet18.** Primero se entrena solo la capa nueva (la de un logit), con el
 resto congelado, y después toda la red con una tasa de aprendizaje diez veces menor, para no
@@ -222,6 +229,7 @@ mira la pieza y no el fondo.
 | `POST` | `/api/v1/inspeccionar` | recibe la foto en el campo `foto` y dice si la pieza es defectuosa |
 | `GET` | `/api/v1/modelo` | el modelo, su umbral y sus métricas en prueba |
 | `GET` | `/ejemplos/<archivo>` | las fotos de ejemplo de la portada |
+| `GET` | `/docs` | la documentación, que FastAPI genera a partir del código |
 
 ```bash
 curl -F "foto=@ejemplos/cast_def_0_5978.jpeg" https://inspeccion-piezas.vercel.app/api/v1/inspeccionar
@@ -258,7 +266,7 @@ cd inspeccion-piezas
 python3 -m venv .venv && source .venv/bin/activate
 make instalar      # la API y las pruebas, sin PyTorch
 make pruebas
-flask --app "inspeccion.api:create_app()" run --port 8000
+uvicorn --factory inspeccion.api:create_app --port 8000 --reload
 ```
 
 Con Docker basta `make arrancar`, que construye la imagen y la sirve en http://localhost:8000.
@@ -281,7 +289,7 @@ está en la carpeta de Python dentro de Aplicaciones.
 
 ## Pruebas y CI
 
-`make pruebas` pasa 33 pruebas con pytest (sin PyTorch se saltan las 5 del entrenamiento).
+`make pruebas` pasa 41 pruebas con pytest (sin PyTorch se saltan las 5 del entrenamiento).
 Cubren la preparación de la foto, las dos formas de buscar duplicados y todas las rutas de la
 API, errores incluidos, con el modelo de mentira. También pasan las fotos de ejemplo por el
 modelo real y comprueban, si está PyTorch, las dos redes, el aumento de datos, la regla del
@@ -297,7 +305,7 @@ una foto defectuosa y otra correcta.
 ```
 inspeccion-piezas/
 ├── src/inspeccion/          la API: lo único que va a Docker y a Vercel
-│   ├── api.py               rutas de Flask y modelo ONNX
+│   ├── api.py               rutas de FastAPI y modelo ONNX
 │   ├── portada.py           la página de la demo
 │   ├── preparar.py          de JPEG a la entrada del modelo, con OpenCV
 │   └── duplicados.py        huella dHash y puntos ORB
@@ -307,7 +315,7 @@ inspeccion-piezas/
 ├── ejemplos/                seis fotos de prueba, sin modificar
 ├── tests/
 ├── docker/api.Dockerfile
-├── wsgi.py, vercel.json     despliegue en Vercel
+├── asgi.py, vercel.json     despliegue en Vercel
 └── Makefile
 ```
 

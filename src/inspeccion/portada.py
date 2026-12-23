@@ -94,7 +94,7 @@ def pagina(ejemplos: list[str]) -> str:
 </head>
 <body>
 <h1>Detector de defectos en piezas de fundición</h1>
-<p class="sub">Una ResNet18 entrenada con PyTorch, exportada a ONNX y servida con Flask.</p>
+<p class="sub">Una ResNet18 entrenada con PyTorch, exportada a ONNX y servida con FastAPI.</p>
 <p>Sube una foto de un impulsor de bomba sumergible hecho por fundición, tomada desde arriba como
 las de los ejemplos, y la red dirá si tiene defectos de fundición, como poros o rebabas. Solo
 sabe de esta pieza; con otra, la respuesta no significa nada.</p>
@@ -112,7 +112,8 @@ sabe de esta pieza; con otra, la respuesta no significa nada.</p>
 </div>
 <footer>
 <p>Las métricas del modelo están en <a href="/api/v1/modelo">/api/v1/modelo</a>, y el código,
-en <a href="https://github.com/AngelorumCSE/inspeccion-piezas">GitHub</a>.</p>
+en <a href="https://github.com/AngelorumCSE/inspeccion-piezas">GitHub</a>. La API se puede probar
+desde su documentación, en <a href="/docs">/docs</a>.</p>
 <p>Fotos de ejemplo: «casting product image data for quality inspection», de Ravirajsinh
 Dabhi, en <a href="{KAGGLE}">Kaggle</a>, con licencia <a href="{LICENCIA}">CC BY-NC-ND 4.0</a>.</p>
 </footer>
