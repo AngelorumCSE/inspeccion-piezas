@@ -11,7 +11,7 @@
 Una red neuronal que mira la foto de una pieza y dice si tiene defectos. Con 260 fotos que no había
 visto, encontró 155 de las 156 piezas defectuosas y no dio por mala ninguna de las buenas.
 
-### [Probarlo con una foto](https://inspeccion-piezas.vercel.app)
+<a href="https://inspeccion-piezas.vercel.app"><img src="docs/boton.svg" alt="Probarlo con una foto"></a>
 
 <a href="https://inspeccion-piezas.vercel.app"><img src="docs/web.png" width="640" alt="La web da por defectuosa la foto de una pieza, con una probabilidad del 99,96 %. Debajo hay seis fotos para probar"></a>
 
@@ -20,12 +20,10 @@ ejemplo, así que no hace falta tener una.
 
 ## Cómo funciona
 
-```mermaid
-flowchart LR
-  F["Foto"] --> P["OpenCV<br/>la prepara"] --> R["ResNet18<br/>probabilidad de defecto"] --> U{"¿Pasa del<br/>umbral?"}
-  U -- sí --> D["Defectuosa"]
-  U -- no --> C["Correcta"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/esquema-oscuro.png">
+  <img src="docs/esquema-claro.png" alt="La ResNet18 mira dos fotos. A la primera le da un 99,96 % de probabilidad de defecto, que pasa del umbral, y dice que tiene defectos. A la segunda, un 0,02 %, y dice que está bien.">
+</picture>
 
 1. **Preparar la foto.** OpenCV la abre y la reduce a 224 x 224 píxeles, el tamaño con el que aprendió
    la red.
@@ -58,7 +56,7 @@ Las fotos son [de Kaggle](https://www.kaggle.com/datasets/ravirajsinh45/real-lif
 y venían ya repartidas en dos montones, uno para entrenar y otro para examinar a la red. Pero las del
 examen eran copias giradas o ampliadas de las de entrenar. Revisé 100 al azar y 99 tenían una copia:
 
-<img src="informes/fuga_oficial.png" width="400" alt="Dos fotos del examen al lado de su copia en las de entrenamiento: es la misma foto, girada">
+<img src="docs/fotos-repetidas.png" alt="Dos fotos de examinar al lado de su copia en las de entrenar. Es la misma pieza, un poco girada, con las mismas marcas">
 
 Con ese reparto, una red que se aprendiera las fotos de memoria parecería perfecta. A esto se le llama
 fuga de datos.

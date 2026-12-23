@@ -40,7 +40,9 @@ por fuerza son distintas. Todas las fotos son de la misma clase de pieza, centra
 
 **Lo que funcionó.** ORB, un método de OpenCV, busca detalles fáciles de reconocer, como una marca o una
 rebaba, y cuenta cuántos comparten dos fotos aunque una esté girada o ampliada. Así, de 100 fotos de
-prueba elegidas al azar, 99 compartían 60 detalles o más con alguna de entrenamiento.
+prueba elegidas al azar, 99 compartían 60 detalles o más con alguna de entrenamiento. Estas dos, 179 y 152:
+
+<img src="../informes/fuga_oficial.png" width="400" alt="Dos fotos de prueba junto a su copia en entrenamiento, con los detalles que comparten: 179 y 152">
 
 El 60 no es un número a ojo. Una pieza defectuosa y una correcta nunca son la misma, y la pareja de ese
 tipo que más se parece comparte 56:

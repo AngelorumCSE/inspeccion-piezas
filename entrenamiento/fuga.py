@@ -105,7 +105,7 @@ def particion_oficial() -> dict:
     ]
     print(f"{len(copias)} de {len(muestra)} fotos de prueba tienen una copia en entrenamiento")
 
-    # La figura del README: dos fotos de prueba junto a su copia
+    # Una figura con dos fotos de prueba, cada una junto a su copia
     cuadricula(
         [
             [
