@@ -1,24 +1,10 @@
-"""Las dos maneras de comparar fotos: la huella de 64 bits y los puntos ORB."""
+"""Cuántos detalles en común encuentra entre dos fotos."""
 
 import cv2
 import numpy as np
 
-from entrenamiento.duplicados import huella, puntos, puntos_en_comun
+from entrenamiento.duplicados import puntos, puntos_en_comun
 from tests.fotos import textura
-
-
-def bits_distintos(a: np.ndarray, b: np.ndarray) -> int:
-    return (huella(a) ^ huella(b)).bit_count()
-
-
-def test_la_huella_apenas_cambia_si_la_foto_es_mas_clara():
-    foto = textura(1)
-    mas_clara = cv2.convertScaleAbs(foto, beta=20)
-    assert bits_distintos(foto, mas_clara) <= 5
-
-
-def test_la_huella_de_dos_fotos_distintas_cambia_mucho():
-    assert bits_distintos(textura(1), textura(2)) > 15
 
 
 def test_una_foto_girada_y_ampliada_comparte_muchos_puntos():

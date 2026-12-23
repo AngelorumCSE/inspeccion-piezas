@@ -3,111 +3,129 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Una red neuronal que mira la foto de una pieza de fundición y dice si tiene defectos.">
 <title>Detector de defectos en piezas de fundición</title>
 <style>
-body { font-family: system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem;
-       line-height: 1.5; color: #1f2328; }
-h1 { font-size: 1.6rem; margin-bottom: .2rem; }
-.sub { color: #59636e; margin-top: 0; }
-form { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin: 1rem 0; }
-button { padding: .45rem 1rem; border: 0; border-radius: 6px; background: #1f6feb; color: #fff;
-         font-size: 1rem; cursor: pointer; }
-#caja { display: flex; gap: 1rem; align-items: center; min-height: 9rem; margin: 1rem 0;
-        padding: 1rem; border: 1px solid #d1d9e0; border-radius: 8px; }
-#vista { width: 8rem; height: 8rem; flex-shrink: 0; object-fit: cover; border-radius: 6px;
-         background: #f6f8fa; }
-#resultado { font-size: 1.1rem; }
-.defectuosa { color: #cf222e; font-weight: 600; }
-.correcta { color: #1a7f37; font-weight: 600; }
-.ejemplos { display: grid; gap: .6rem;
-            grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
-.ejemplos button { padding: 0; background: none; color: #59636e; font-size: .8rem; }
-.ejemplos img { width: 100%; border-radius: 6px; display: block; }
-footer { margin-top: 2rem; font-size: .85rem; color: #59636e; }
+:root { --texto: #0f172a; --suave: #5b6474; --borde: #e2e7ee; --azul: #2563eb;
+        --mala: #c0362c; --buena: #15803d; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 820px; padding: 28px 16px; line-height: 1.5; color: var(--texto);
+       background: #f3f5f8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1 { margin: 0 0 4px; font-size: 27px; line-height: 1.2; }
+h2 { margin: 24px 0 10px; font-size: 17px; }
+p { margin: 0; }
+a { color: var(--azul); }
+.suave { color: var(--suave); }
+
+/* La foto a la izquierda y lo que dice la red a la derecha. En el móvil, una debajo de otra */
+#caja { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; margin-top: 18px; padding: 20px;
+        background: white; border: 1px solid var(--borde); border-radius: 16px; }
+#vista { width: 260px; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #e9edf2; }
+#resultado { flex: 1; min-width: 230px; }
+#veredicto { font-size: 30px; font-weight: 700; line-height: 1.2; }
+#porcentaje { margin: 6px 0 2px; font-size: 20px; font-weight: 600; }
+.defectuosa { color: var(--mala); }
+.correcta { color: var(--buena); }
+
+.subir { display: inline-block; margin-top: 20px; padding: 10px 18px; border-radius: 10px;
+         background: var(--azul); color: white; font-weight: 600; cursor: pointer; }
+.subir:focus-within { outline: 3px solid #93b4f8; }
+.subir input { position: absolute; opacity: 0; width: 1px; }
+
+#ejemplos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+#ejemplos button { padding: 0 0 6px; border: 2px solid transparent; border-radius: 12px; background: white;
+                   font: inherit; font-size: 14px; color: var(--suave); cursor: pointer; overflow: hidden; }
+#ejemplos button.elegida { border-color: var(--azul); }
+#ejemplos img { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 5px; }
+@media (max-width: 620px) { #vista { width: 100%; } }
+footer { margin-top: 28px; font-size: 14px; color: var(--suave); }
 </style>
 </head>
 <body>
-<h1>Detector de defectos en piezas de fundición</h1>
-<p class="sub">Una ResNet18 entrenada con PyTorch, exportada a ONNX y servida con FastAPI.</p>
-<p>Sube una foto de un impulsor de bomba sumergible hecho por fundición, tomada desde arriba como
-las de los ejemplos, y la red dirá si tiene defectos de fundición, como poros o rebabas. Solo
-sabe de esta pieza; con otra, la respuesta no significa nada.</p>
+<h1>¿Tiene defectos esta pieza?</h1>
+<p class="suave">Una red neuronal mira la foto de un impulsor de bomba y contesta. Solo conoce esta pieza,
+vista desde arriba: con otra cosa, lo que diga no significa nada.</p>
 
-<form id="formulario">
-  <input type="file" id="archivo" accept="image/*" required>
-  <button>Inspeccionar</button>
-</form>
 <div id="caja">
-  <img id="vista" alt="">
-  <div id="resultado">Elige una foto o pulsa en un ejemplo.</div>
+  <img id="vista" alt="La pieza que se está mirando">
+  <div id="resultado" aria-live="polite">
+    <p id="veredicto">Mirando la foto…</p>
+    <p id="porcentaje"></p>
+    <p id="explicacion" class="suave"></p>
+    <label class="subir">Subir otra foto <input type="file" id="archivo" accept="image/*"></label>
+  </div>
 </div>
 
-<p>O prueba con una de estas fotos, que la red no vio al entrenar:</p>
-<div class="ejemplos">
-  <button><img src="/ejemplos/cast_def_0_2426.jpeg" alt="Pieza de ejemplo">es defectuosa</button>
-  <button><img src="/ejemplos/cast_def_0_5978.jpeg" alt="Pieza de ejemplo">es defectuosa</button>
-  <button><img src="/ejemplos/cast_def_0_7324.jpeg" alt="Pieza de ejemplo">es defectuosa</button>
-  <button><img src="/ejemplos/cast_ok_0_2514.jpeg" alt="Pieza de ejemplo">es correcta</button>
-  <button><img src="/ejemplos/cast_ok_0_468.jpeg" alt="Pieza de ejemplo">es correcta</button>
-  <button><img src="/ejemplos/cast_ok_0_7351.jpeg" alt="Pieza de ejemplo">es correcta</button>
+<h2>O prueba con una de estas, que la red no vio al aprender</h2>
+<div id="ejemplos">
+  <button><img src="/ejemplos/cast_def_0_5978.jpeg" alt="">es defectuosa</button>
+  <button><img src="/ejemplos/cast_ok_0_2514.jpeg" alt="">es correcta</button>
+  <button><img src="/ejemplos/cast_def_0_2426.jpeg" alt="">es defectuosa</button>
+  <button><img src="/ejemplos/cast_ok_0_468.jpeg" alt="">es correcta</button>
+  <button><img src="/ejemplos/cast_def_0_7324.jpeg" alt="">es defectuosa</button>
+  <button><img src="/ejemplos/cast_ok_0_7351.jpeg" alt="">es correcta</button>
 </div>
 
 <footer>
-<p>Las métricas del modelo están en <a href="/api/v1/modelo">/api/v1/modelo</a>, y el código,
-en <a href="https://github.com/AngelorumCSE/inspeccion-piezas">GitHub</a>. La API se puede probar
-desde su documentación, en <a href="/docs">/docs</a>.</p>
-<p>Fotos de ejemplo: «casting product image data for quality inspection», de Ravirajsinh Dabhi, en
-<a href="https://www.kaggle.com/datasets/ravirajsinh45/real-life-industrial-dataset-of-casting-product">Kaggle</a>,
-con licencia <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es">CC BY-NC-ND 4.0</a>.</p>
+<p>Hecho con PyTorch, ONNX y FastAPI. <a href="https://github.com/AngelorumCSE/inspeccion-piezas">Código en
+GitHub</a> · <a href="/docs">Probar la API</a></p>
+<p>Fotos de
+<a href="https://www.kaggle.com/datasets/ravirajsinh45/real-life-industrial-dataset-of-casting-product">Ravirajsinh
+Dabhi</a>, con licencia
+<a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es">CC BY-NC-ND 4.0</a>.</p>
 </footer>
 
 <script>
-const vista = document.getElementById("vista");
-const resultado = document.getElementById("resultado");
+const buscar = (id) => document.getElementById(id);
+
+function escribir(veredicto, clase = "", porcentaje = "", explicacion = "") {
+  buscar("veredicto").textContent = veredicto;
+  buscar("veredicto").className = clase;
+  buscar("porcentaje").textContent = porcentaje;
+  buscar("explicacion").textContent = explicacion;
+}
 
 // De 0.9996 a «99,96 %»
-const porcentaje = (valor) =>
-  (valor * 100).toLocaleString("es", { maximumFractionDigits: 2 }) + " %";
+const enPorcentaje = (valor) =>
+  (valor * 100).toLocaleString("es", { maximumFractionDigits: 2 }) + "\u00a0%";
 
 // Envía la foto a la API, como haría cualquier otro programa, y enseña la respuesta
 async function inspeccionar(foto) {
-  if (foto.size > 4 * 1024 * 1024) {
-    resultado.textContent = "La foto pasa de 4 MB.";
-    return;
-  }
-  vista.src = URL.createObjectURL(foto);
-  resultado.textContent = "Analizando...";
+  buscar("vista").src = URL.createObjectURL(foto);
+  escribir("Mirando la foto…");
+  if (foto.size > 4 * 1024 * 1024) return escribir("La foto pasa de 4 MB");
   try {
     const datos = new FormData();
     datos.append("foto", foto);
     const respuesta = await fetch("/api/v1/inspeccionar", { method: "POST", body: datos });
     const json = await respuesta.json();
-    if (!respuesta.ok) {
-      resultado.textContent = json.detail; // el mensaje de error de la API
-      return;
-    }
-    resultado.innerHTML =
-      `<span class="${json.resultado}">Pieza ${json.resultado}</span><br>` +
-      `Probabilidad de defecto: ${porcentaje(json.probabilidad_defecto)} ` +
-      `(umbral: ${porcentaje(json.umbral)})`;
+    if (!respuesta.ok) return escribir(json.detail); // el mensaje de error de la API
+    escribir(
+      json.resultado === "defectuosa" ? "Tiene defectos" : "Está bien",
+      json.resultado,
+      enPorcentaje(json.probabilidad_defecto),
+      `de probabilidad de defecto. Se da por mala desde el ${enPorcentaje(json.umbral)}.`
+    );
   } catch {
-    resultado.textContent = "No se ha podido analizar la foto. Prueba otra vez.";
+    escribir("No se ha podido mirar la foto. Prueba otra vez");
   }
 }
 
-// Al enviar el formulario se inspecciona la foto elegida, sin recargar la página
-document.getElementById("formulario").addEventListener("submit", (evento) => {
-  evento.preventDefault();
-  inspeccionar(document.getElementById("archivo").files[0]);
+buscar("archivo").addEventListener("change", (evento) => {
+  document.querySelector(".elegida")?.classList.remove("elegida");
+  inspeccionar(evento.target.files[0]);
 });
 
 // Al pulsar en un ejemplo se descarga su foto y se inspecciona igual que una subida
-for (const boton of document.querySelectorAll(".ejemplos button")) {
-  boton.addEventListener("click", async () => {
-    const respuesta = await fetch(boton.querySelector("img").src);
-    inspeccionar(await respuesta.blob());
-  });
+async function probarEjemplo(boton) {
+  document.querySelector(".elegida")?.classList.remove("elegida");
+  boton.classList.add("elegida");
+  const respuesta = await fetch(boton.querySelector("img").src);
+  inspeccionar(await respuesta.blob());
 }
+const ejemplos = document.querySelectorAll("#ejemplos button");
+for (const boton of ejemplos) boton.addEventListener("click", () => probarEjemplo(boton));
+probarEjemplo(ejemplos[0]); // al abrir la página ya se ve un resultado
 </script>
 </body>
 </html>

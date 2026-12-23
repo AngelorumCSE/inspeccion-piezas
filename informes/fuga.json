@@ -1,17 +1,14 @@
 {
-  "umbral_dhash_bits": 5,
-  "umbral_orb_puntos": 60,
+  "umbral_de_puntos": 60,
   "particion_oficial_casting_data": {
     "fotos_de_entrenamiento": 6633,
     "fotos_de_prueba": 715,
-    "dhash_fotos_de_prueba_con_gemela": 711,
-    "orb_fotos_de_prueba_revisadas": 100,
-    "orb_fotos_de_prueba_con_copia_en_entrenamiento": 99
+    "fotos_de_prueba_revisadas": 100,
+    "con_copia_en_entrenamiento": 99
   },
   "originales_casting_512x512": {
     "fotos": 1300,
-    "dhash_parejas_de_una_defectuosa_y_una_correcta_gemelas": 5547,
-    "orb_maximo_entre_una_defectuosa_y_una_correcta": 56,
+    "maximo_de_puntos_entre_una_defectuosa_y_una_correcta": 56,
     "grupos": 361,
     "fotos_del_grupo_mas_grande": 20,
     "grupos_con_las_dos_etiquetas": 0
