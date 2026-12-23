@@ -28,6 +28,7 @@ def test_normaliza_como_imagenet():
     assert np.allclose(tensor[0, :, 0, 0], esperado, atol=1e-5)
 
 
-def test_un_archivo_que_no_es_una_imagen():
+@pytest.mark.parametrize("contenido", [b"esto es texto", b""], ids=["texto", "vacio"])
+def test_un_archivo_que_no_es_una_imagen(contenido):
     with pytest.raises(ValueError, match="no es una imagen"):
-        preparar(b"esto es texto")
+        preparar(contenido)

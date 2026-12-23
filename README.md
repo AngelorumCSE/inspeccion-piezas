@@ -281,7 +281,7 @@ está en la carpeta de Python dentro de Aplicaciones.
 
 ## Pruebas y CI
 
-`make pruebas` pasa 32 pruebas con pytest (sin PyTorch se saltan las 5 del entrenamiento).
+`make pruebas` pasa 33 pruebas con pytest (sin PyTorch se saltan las 5 del entrenamiento).
 Cubren la preparación de la foto, las dos formas de buscar duplicados y todas las rutas de la
 API, errores incluidos, con el modelo de mentira. También pasan las fotos de ejemplo por el
 modelo real y comprueban, si está PyTorch, las dos redes, el aumento de datos, la regla del

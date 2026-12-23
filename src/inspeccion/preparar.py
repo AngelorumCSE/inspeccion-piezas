@@ -16,7 +16,9 @@ DESVIACION = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 def decodificar(contenido: bytes) -> np.ndarray:
     """De los bytes de un archivo (JPEG, PNG...) a una foto RGB. Las fotos del conjunto
     están en gris, pero se leen en color para que la red reciba los tres canales que espera."""
-    foto = cv2.imdecode(np.frombuffer(contenido, np.uint8), cv2.IMREAD_COLOR)
+    # Con un archivo vacío, OpenCV no devuelve None: lanza su propio error
+    datos = np.frombuffer(contenido, np.uint8)
+    foto = cv2.imdecode(datos, cv2.IMREAD_COLOR) if datos.size else None
     if foto is None:
         raise ValueError("El archivo no es una imagen")
     return cv2.cvtColor(foto, cv2.COLOR_BGR2RGB)  # OpenCV lee en BGR; la red espera RGB
